@@ -1,12 +1,14 @@
-# Aportar es opcional y nunca rompe la búsqueda: con la web compartida caída,
-# --share intenta pedir la clave, avisa y la búsqueda sigue igual.
-exec portero search --location retiro --share -o a.jsonl --log-level warn
+# Por defecto se aporta, y aportar nunca rompe la búsqueda: con la web
+# compartida caída se avisa, se intenta pedir la clave y la búsqueda sigue.
+env PORTERO_SHARE=1
+exec portero search --location retiro -o a.jsonl --log-level warn
 exists a.jsonl
+stderr 'se suma a la web compartida'
 stderr 'no se pudo pedir la clave, queda pendiente'
 ! exists contribute.json
 
-# Sin --share no se toca la red ni se avisa nada.
-exec portero search --location retiro -o b.jsonl --log-level warn
+# --share=false deja afuera una corrida: no se toca la red ni se avisa nada.
+exec portero search --location retiro --share=false -o b.jsonl --log-level warn
 exists b.jsonl
 ! stderr 'aportes'
 
@@ -16,8 +18,23 @@ stderr 'no hay clave'
 exitcode 1 portero contribute login
 stderr 'pidiendo la clave'
 
-exitcode 1 portero contribute always on
-stderr 'no hay clave'
+# contribute off vale sin clave y deja afuera a todas las corridas...
+exec portero contribute off
+stdout 'aportes apagados'
+exec portero search --location retiro -o c.jsonl --log-level warn
+! stderr 'aportes'
 
+# ...salvo la que lo pide a mano.
+exec portero search --location retiro --share -o d.jsonl --log-level warn
+stderr 'queda pendiente'
+
+exec portero contribute on
+stdout 'aportes prendidos'
+exec portero search --location retiro -o e.jsonl --log-level warn
+stderr 'queda pendiente'
+
+# logout deja los aportes apagados: no se pide una clave nueva.
 exec portero contribute logout
 stdout 'clave borrada'
+exec portero search --location retiro -o f.jsonl --log-level warn
+! stderr 'aportes'

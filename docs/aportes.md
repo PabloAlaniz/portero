@@ -1,22 +1,26 @@
-# Aportar a una web compartida (`contribute`, opcional)
+# Aportar a una web compartida (`contribute`)
 
-Cada quien busca sus propiedades en su computadora. Si quiere, puede sumar
-esas búsquedas a una web compartida, donde cada aviso va juntando historia
+Cada quien busca sus propiedades en su computadora. Por defecto esas
+búsquedas se suman a una web compartida, donde cada aviso va juntando historia
 que una sola persona no tiene: precio en el tiempo, días publicado, vistas y
 bajas. Si dos personas buscan Retiro, Retiro se actualiza dos veces; lo que
 nadie busca no está en la web, pero cualquiera lo puede bajar con la CLI.
 
 ```bash
-portero search --location retiro --share   # aporta esta corrida (la clave se crea sola)
-portero contribute always on               # aportar siempre, sin --share
+portero search --location retiro           # aporta esta corrida (la clave se crea sola)
+portero search --location retiro --share=false   # esta corrida no se aporta
+portero contribute off                     # no aportar nunca (on vuelve a aportar)
 portero contribute status                  # aportes aceptados y pendientes
 portero contribute flush                   # reintentar pendientes
-portero contribute logout
+portero contribute logout                  # borra la clave y deja de aportar
 ```
 
+Aportar es el valor por defecto en `search`, `crawl`, `detail` y `watch`, y
+se puede apagar: `--share=false` (o `PORTERO_SHARE=0`) para una corrida,
+`portero contribute off` para todas. La primera corrida que aporta lo avisa
+por pantalla. Un `--share` explícito aporta esa corrida aunque esté apagado.
 En `portero app`, la casilla «Aportar esta búsqueda» viene marcada:
-desmarcala para que la búsqueda quede solo en tu computadora. En la terminal
-es al revés: no se aporta nada sin `--share` o `contribute always on`.
+desmarcala para que la búsqueda quede solo en tu computadora.
 
 La web compartida es una constante del código
 (`config.DefaultContributeServer`); `PORTERO_CONTRIBUTE_SERVER` la cambia
@@ -75,7 +79,7 @@ no se aporta a sí mismo aunque la máquina tenga una clave guardada.
 
 La página pública **`/zonas`** muestra qué tan al día está cada zona:
 último dato, avisos activos y cuántos aportantes la vieron en 30 días, con
-el comando exacto para sumarla (`portero search --location <zona> --share`).
+el comando exacto para sumarla (`portero search --location <zona>`).
 
 Lo único que el servidor baja por su cuenta es barato:
 

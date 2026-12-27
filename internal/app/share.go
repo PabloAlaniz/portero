@@ -80,28 +80,31 @@ func EnsureContributor(ctx context.Context, cfg config.Config, server, version s
 	if err != nil {
 		return contribute.Credentials{}, fmt.Errorf("pidiendo la clave a %s: %w", cl.Server, err)
 	}
-	creds = contribute.Credentials{Server: cl.Server, Key: key, Always: creds.Always}
+	creds = contribute.Credentials{Server: cl.Server, Key: key, Off: creds.Off}
 	return creds, contribute.SaveCredentials(path, creds)
 }
 
-// newSharing decide si esta corrida aporta: con --share o con "always" en
-// las credenciales. Sin clave, --share igual aporta: la clave se pide al
-// subir (Uploader.WithRegistration). No toca la red y nunca devuelve error:
-// si algo falla, la corrida sigue sin aportar.
+// newSharing decide si esta corrida aporta. Por defecto sí (cfg.Share); no
+// aporta con --share=false ni con "off" en las credenciales, salvo que se
+// haya pedido a mano (cfg.ShareForced). Sin clave igual aporta: la clave se
+// pide al subir (Uploader.WithRegistration). No toca la red y nunca devuelve
+// error: si algo falla, la corrida sigue sin aportar.
 func newSharing(cfg config.Config, logger *slog.Logger) (*sharing, error) {
-	if cfg.ShareDisabled {
+	if cfg.ShareDisabled || !cfg.Share {
 		return nil, nil
 	}
 	cl, up, creds, err := ContributeClient(cfg, logger, "")
-	switch {
-	case errors.Is(err, contribute.ErrNotLoggedIn) && cfg.Share:
-		return newAnonymousSharing(cfg, logger)
-	case errors.Is(err, contribute.ErrNotLoggedIn):
+	if creds.Off && !cfg.ShareForced {
 		return nil, nil
+	}
+	switch {
+	case errors.Is(err, contribute.ErrNotLoggedIn):
+		// Primera vez: que se sepa qué pasa y cómo apagarlo.
+		logger.Warn("aportes: esta búsqueda se suma a la web compartida (avisos y búsqueda, nada tuyo); para no aportar: --share=false o `portero contribute off`",
+			"servidor", cfg.ContributeServer)
+		return newAnonymousSharing(cfg, logger)
 	case err != nil:
 		logger.Warn("aportes: esta corrida no aporta", "error", err)
-		return nil, nil
-	case !cfg.Share && !creds.Always:
 		return nil, nil
 	}
 	return &sharing{creds: creds, client: cl, uploader: up, recorder: contribute.NewRecorder()}, nil

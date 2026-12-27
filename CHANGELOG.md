@@ -6,7 +6,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 (`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`); las notas de cada
 release en GitHub las arma goreleaser a partir de ellos.
 
-## [Sin publicar]
+## [0.1.0] - 2026-12-27
 
 Primera versión pública.
 
@@ -109,8 +109,9 @@ Primera versión pública.
 - **`portero watch`:** vigila búsquedas y alerta de avisos nuevos, bajas y
   cambios de precio por stdout, webhook (firma HMAC en
   `X-Portero-Signature`), Telegram o Slack.
-- **Aportes de la comunidad (opcional):** `--share` y `portero contribute`
-  suben los avisos de las búsquedas propias a una web compartida, con una
+- **Aportes de la comunidad:** por defecto, los avisos de las búsquedas
+  propias se suben a una web compartida (`--share=false` o `portero
+  contribute off` para no hacerlo), con una
   muestra del HTML como evidencia. El servidor la vuelve a parsear con la
   misma fuente y pone en cuarentena lo que no coincide. Las claves son
   anónimas.

@@ -94,7 +94,7 @@ primera vez que viste cada aviso, y la ficha de cada uno con su historial.
 Cada búsqueda corre como un `portero search` (mismo ritmo, una por vez) y
 queda en una base SQLite en tu directorio de configuración. La casilla **«Aportar esta
 búsqueda»** viene marcada: la búsqueda se suma a una web compartida (ver
-[Aportar](#aportar-a-la-web-compartida-opcional)). Desmarcala para que quede
+[Aportar](#aportar-a-la-web-compartida)). Desmarcala para que quede
 solo en tu compu.
 
 La web escucha solo en tu máquina (127.0.0.1): nadie más de tu red la ve.
@@ -182,16 +182,17 @@ portero watch -c searches.yaml --once         # un solo ciclo (para cron)
 Canales: Telegram, Slack, webhook o la terminal. La primera vuelta de cada
 búsqueda no avisa (todo sería "nuevo"). Más en [docs/alertas.md](docs/alertas.md).
 
-## Aportar a la web compartida (opcional)
+## Aportar a la web compartida
 
-Si querés, tus búsquedas se suman a una web compartida donde cada aviso junta
-historia que una sola persona no tiene: precio en el tiempo, días publicado,
-vistas y bajas.
+Por defecto, tus búsquedas se suman a una web compartida
+([portero.ar](https://portero.ar)) donde cada aviso junta historia que una
+sola persona no tiene: precio en el tiempo, días publicado, vistas y bajas.
+La primera vez se avisa por pantalla. Si preferís no aportar:
 
 ```bash
-portero search --location retiro --share   # aporta esta búsqueda
-portero contribute always on               # aportar siempre
-portero contribute status                  # qué se aportó
+portero search --location retiro --share=false   # esta búsqueda no se aporta
+portero contribute off                           # no aportar nunca (on para volver)
+portero contribute status                        # qué se aportó
 ```
 
 - **Qué se envía:** los avisos encontrados, la búsqueda y una muestra del HTML

@@ -10,7 +10,7 @@
 </div>
 
 {{if not $d.Cities}}
-<p class="muted evolution-empty">Todavía no hay avisos con ciudad y barrio. Se completan con las búsquedas de la cobertura y los aportes (<code>portero search --share</code>).</p>
+<p class="muted evolution-empty">Todavía no hay avisos con ciudad y barrio. Se completan con las búsquedas de la cobertura y los aportes (<code>portero search</code>).</p>
 {{end}}
 {{range $c := $d.Cities}}
 <section class="stats-section" aria-labelledby="c-{{$c.Slug}}">
@@ -29,5 +29,5 @@
   </table></div>
 </section>
 {{end}}
-<p class="hint">Un barrio con menos de {{$d.Min}} avisos tiene pocos datos para estadísticas. Para sumar los de tu zona: <code>portero search --location &lt;barrio&gt; --share</code>.</p>
+<p class="hint">Un barrio con menos de {{$d.Min}} avisos tiene pocos datos para estadísticas. Para sumar los de tu zona: <code>portero search --location &lt;barrio&gt;</code>.</p>
 {{end}}

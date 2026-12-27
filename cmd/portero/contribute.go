@@ -12,10 +12,12 @@ import (
 	"github.com/pabloalaniz/portero/internal/config"
 )
 
-const contributeLong = `Aportar es opcional. Las búsquedas que corras con --share (o todas, con
-contribute always on) se suben también a una web compartida, donde cada
-aviso suma historia: precio en el tiempo, días publicado, vistas, bajas. La
-primera vez se pide sola una clave anónima.
+const contributeLong = `Por defecto, las búsquedas que corras se suben también a una web
+compartida, donde cada aviso suma historia: precio en el tiempo, días
+publicado, vistas, bajas. La primera vez se pide sola una clave anónima.
+
+Es opcional: --share=false deja afuera una corrida y "portero contribute
+off" las deja afuera a todas (contribute on vuelve a aportar).
 
 Qué se envía: los avisos que encontraste, la búsqueda que hiciste (operación,
 tipo, zona, filtros), si la recorriste entera, la versión de la herramienta y
@@ -34,20 +36,19 @@ func newContributeCmd(g *globalFlags) *cobra.Command {
 		Long:  contributeLong,
 	}
 	cmd.AddCommand(newContributeLoginCmd(g), newContributeStatusCmd(g), newContributeFlushCmd(g),
-		newContributeAlwaysCmd(g), newContributeLogoutCmd(g))
+		newContributeSwitchCmd(g, true), newContributeSwitchCmd(g, false), newContributeLogoutCmd(g))
 	return cmd
 }
 
 func newContributeLoginCmd(g *globalFlags) *cobra.Command {
 	var server string
-	var always bool
 	cmd := &cobra.Command{
 		Use:   "login",
 		Short: "Crea (o muestra) tu clave de aportante anónima",
 		Long: `Pide una clave anónima a la web compartida y la guarda. No hace falta:
-la primera búsqueda con --share la crea sola. Sirve para elegir otro
-servidor (--server) o para aportar siempre (--always).`,
-		Example: `  portero contribute login --always
+la primera búsqueda que aporta la crea sola. Sirve para elegir otro
+servidor (--server).`,
+		Example: `  portero contribute login
   portero contribute login --server http://127.0.0.1:8081`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			path, err := app.ContributeConfigPath(g.cfg)
@@ -58,24 +59,17 @@ servidor (--server) o para aportar siempre (--always).`,
 			if err != nil {
 				return err
 			}
-			if always && !c.Always {
-				c.Always = true
-				if err := contribute.SaveCredentials(path, c); err != nil {
-					return err
-				}
-			}
 			out := cmd.OutOrStdout()
 			fmt.Fprintf(out, "clave de aportante para %s guardada en %s\n", c.Server, path)
-			if c.Always {
-				fmt.Fprintln(out, "todas tus búsquedas se aportan (portero contribute always off para dejar de hacerlo)")
+			if c.Off {
+				fmt.Fprintln(out, "los aportes están apagados (portero contribute on para volver a aportar)")
 			} else {
-				fmt.Fprintln(out, "agregá --share a search, crawl, detail o watch para aportar esa corrida")
+				fmt.Fprintln(out, "tus búsquedas se aportan (portero contribute off para dejar de hacerlo)")
 			}
 			return nil
 		},
 	}
 	cmd.Flags().StringVar(&server, "server", "", "web compartida (default: "+config.DefaultContributeServer+" o $PORTERO_CONTRIBUTE_SERVER)")
-	cmd.Flags().BoolVar(&always, "always", false, "aportar todas las búsquedas sin pasar --share")
 	return cmd
 }
 
@@ -90,7 +84,7 @@ func newContributeStatusCmd(g *globalFlags) *cobra.Command {
 			}
 			out := cmd.OutOrStdout()
 			pending, _ := up.Pending()
-			fmt.Fprintf(out, "servidor:   %s\nsiempre:    %v\npendientes: %d\n", creds.Server, creds.Always, len(pending))
+			fmt.Fprintf(out, "servidor:   %s\naporta:     %v\npendientes: %d\n", creds.Server, !creds.Off, len(pending))
 			me, err := cl.Me(cmd.Context())
 			if err != nil {
 				fmt.Fprintf(out, "servidor no disponible: %v\n", err)
@@ -121,29 +115,31 @@ func newContributeFlushCmd(g *globalFlags) *cobra.Command {
 	}
 }
 
-func newContributeAlwaysCmd(g *globalFlags) *cobra.Command {
+// newContributeSwitchCmd arma `contribute on` y `contribute off`. No hace
+// falta tener clave: "off" se guarda igual, así nunca se llega a pedir una.
+func newContributeSwitchCmd(g *globalFlags, on bool) *cobra.Command {
+	use, short, msg := "off", "Deja de aportar tus búsquedas (hasta contribute on)", "aportes apagados: tus búsquedas quedan solo en tu computadora"
+	if on {
+		use, short, msg = "on", "Vuelve a aportar tus búsquedas (el valor por defecto)", "aportes prendidos: tus búsquedas se suman a la web compartida"
+	}
 	return &cobra.Command{
-		Use:       "always on|off",
-		Short:     "Aportar (o no) todas las búsquedas sin pasar --share",
-		Args:      cobra.ExactArgs(1),
-		ValidArgs: []string{"on", "off"},
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if args[0] != "on" && args[0] != "off" {
-				return fmt.Errorf("usá on u off, no %q", args[0])
-			}
+		Use:   use,
+		Short: short,
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			path, err := app.ContributeConfigPath(g.cfg)
 			if err != nil {
 				return err
 			}
 			c, err := contribute.LoadCredentials(path)
-			if err != nil {
+			if err != nil && !errors.Is(err, contribute.ErrNotLoggedIn) {
 				return err
 			}
-			c.Always = args[0] == "on"
+			c.Off = !on
 			if err := contribute.SaveCredentials(path, c); err != nil {
 				return err
 			}
-			fmt.Fprintf(cmd.OutOrStdout(), "aportar siempre: %v\n", c.Always)
+			fmt.Fprintln(cmd.OutOrStdout(), msg)
 			return nil
 		},
 	}
@@ -158,10 +154,12 @@ func newContributeLogoutCmd(g *globalFlags) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			// Sin clave y con "off": si se borrara el archivo, la próxima
+			// búsqueda pediría una clave nueva y volvería a aportar.
+			if err := contribute.SaveCredentials(path, contribute.Credentials{Off: true}); err != nil {
 				return err
 			}
-			fmt.Fprintln(cmd.OutOrStdout(), "clave borrada; tus búsquedas ya no se aportan")
+			fmt.Fprintln(cmd.OutOrStdout(), "clave borrada; tus búsquedas ya no se aportan (portero contribute on para volver)")
 			return nil
 		},
 	}

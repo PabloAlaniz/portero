@@ -3,19 +3,20 @@
 [!postgres] skip 'sin PORTERO_PG_TEST_DSN'
 contribserver
 
-# Aportante A: sin login; la primera búsqueda con --share pide la clave
-# sola a la web compartida (la constante, acá pisada por el entorno).
+# Aportante A: sin login; la primera búsqueda aporta y pide la clave sola
+# a la web compartida (la constante, acá pisada por el entorno).
 env PORTERO_CONTRIBUTE_SERVER=$CONTRIB_SERVER
-exec portero search --location retiro --share -o a.jsonl
+env PORTERO_SHARE=1
+exec portero search --location retiro -o a.jsonl
 exists contribute.json
 exists a.jsonl
 exec portero contribute status
 stdout 'pendientes: 0'
 stdout 'aportes:    1 \(1 aceptados\)'
 
-# Aportante B: aporta siempre, sin pasar --share.
+# Aportante B: pidió la clave antes; también aporta sin pasar nada.
 env PORTERO_CONTRIBUTE_CONFIG=$WORK/b.json
-exec portero contribute login --always
+exec portero contribute login
 stdout 'clave de aportante para .* guardada'
 exec portero search --location retiro -o b.jsonl
 
@@ -31,8 +32,8 @@ stdout '^2$'
 pgq 'SELECT COUNT(*) FROM listings WHERE delisted_at IS NOT NULL'
 stdout '^0$'
 
-# Sin always, B deja de aportar.
-exec portero contribute always off
+# Con contribute off, B deja de aportar.
+exec portero contribute off
 exec portero search --location retiro -o c.jsonl
 pgq 'SELECT COUNT(*) FROM contributions'
 stdout '^2$'

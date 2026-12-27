@@ -23,13 +23,13 @@
 </div>
 
 {{if not $p.Indexable}}
-<p class="muted evolution-empty">Hay pocos avisos de {{$p.Name}} todavía ({{$p.Active}}; las estadísticas se vuelven confiables desde {{$d.Min}}). Para sumar los de esta zona: <code>portero search --location {{$p.Slug}} --share</code>.</p>
+<p class="muted evolution-empty">Hay pocos avisos de {{$p.Name}} todavía ({{$p.Active}}; las estadísticas se vuelven confiables desde {{$d.Min}}). Para sumar los de esta zona: <code>portero search --location {{$p.Slug}}</code>.</p>
 {{end}}
 
 <section class="stats-section" aria-labelledby="b-rent">
   <div class="table-head"><div><h2 id="b-rent">Alquiler de departamentos en {{$p.Name}}</h2>
     <p class="muted small">Alquiler permanente, mediana del precio publicado en {{$d.RentCur}} (los publicados en otra moneda no entran).</p></div></div>
-  {{if $d.HasRent}}{{template "rooms-tiles" $d.Rent}}{{else}}<p class="muted evolution-empty">Todavía no hay alquileres de departamentos en {{$p.Name}} en la base. Se suman con las búsquedas de alquiler de la zona (<code>portero search --location {{$p.Slug}} --operation alquiler --share</code>).</p>{{end}}
+  {{if $d.HasRent}}{{template "rooms-tiles" $d.Rent}}{{else}}<p class="muted evolution-empty">Todavía no hay alquileres de departamentos en {{$p.Name}} en la base. Se suman con las búsquedas de alquiler de la zona (<code>portero search --location {{$p.Slug}} --operation alquiler</code>).</p>{{end}}
   {{with $d.RentChart}}
   <figure class="chart"><figcaption>Alquiler en {{$p.Name}}: mediana semanal por ambientes</figcaption><canvas data-chart="{{json .}}" role="img" aria-label="Precio mediano semanal de alquiler en {{$p.Name}} por cantidad de ambientes"></canvas></figure>
   {{end}}

@@ -11,7 +11,7 @@ Las vulnerabilidades se reportan en privado, como dice [SECURITY.md](SECURITY.md
   plantilla **Proponer una fuente**.
 - **Arreglar una fuente que cambió su HTML:** ver
   [docs/cambio-html.md](docs/cambio-html.md).
-- **Aportar datos:** buscar con `--share` suma tus búsquedas a la web
+- **Aportar datos:** cada búsqueda que corrés suma, por defecto, a la web
   compartida (ver [docs/aportes.md](docs/aportes.md)).
 - Métodos de descarga, formatos de salida, canales de alerta, la web y la
   documentación: ver [Arquitectura](#arquitectura).
