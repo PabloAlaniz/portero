@@ -49,7 +49,9 @@ func (u *Uploader) ensureKey(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if err := SaveCredentials(u.credsPath, Credentials{Server: u.client.Server, Key: key}); err != nil {
+	// Se conserva "off": un --share explícito no deshace `contribute off`.
+	prev, _ := LoadCredentials(u.credsPath)
+	if err := SaveCredentials(u.credsPath, Credentials{Server: u.client.Server, Key: key, Off: prev.Off}); err != nil {
 		return err
 	}
 	u.client.Key = key

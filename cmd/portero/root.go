@@ -150,7 +150,11 @@ type globalFlags struct {
 }
 
 func newRootCmd() *cobra.Command {
-	g := &globalFlags{cfg: config.Default().FromEnv()}
+	// La CLI aporta por defecto a la web compartida; el entorno y --share
+	// lo pueden apagar.
+	def := config.Default()
+	def.Share = true
+	g := &globalFlags{cfg: def.FromEnv()}
 	root := &cobra.Command{
 		Use:           "portero",
 		Short:         "Sigue avisos inmobiliarios: búsquedas, altas, bajas y precios",
@@ -182,8 +186,9 @@ func newRootCmd() *cobra.Command {
 	pf.StringVar((*string)(&c.Source), "source", string(c.Source), "fuente de avisos (ver 'portero fuentes'; vacío = "+string(app.DefaultSource)+")")
 	pf.StringVar(&c.BaseURL, "base-url", c.BaseURL, "URL base de la fuente elegida (para probar contra un sitio local)")
 	pf.StringVar(&g.statsOut, "stats-out", "", "escribe un resumen JSON de la corrida (métricas, resultado, error)")
-	pf.BoolVar(&c.Share, "share", c.Share, "aportar esta corrida a la web compartida (ver portero contribute)")
+	pf.BoolVar(&c.Share, "share", c.Share, "aportar esta corrida a la web compartida; --share=false para no hacerlo (ver portero contribute)")
 	root.PersistentPreRunE = func(*cobra.Command, []string) error {
+		c.ShareForced = c.Share && pf.Changed("share")
 		if c.DelayMin < time.Second {
 			fmt.Fprintln(root.ErrOrStderr(), "aviso: --delay-min menor a 1s aumenta el riesgo de bloqueos (429/challenge)")
 		}

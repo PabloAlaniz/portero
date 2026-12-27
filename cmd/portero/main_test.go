@@ -188,6 +188,8 @@ func TestCLI(t *testing.T) {
 			// La web compartida por defecto: un puerto cerrado (los tests no
 			// salen a la red; contribute_pg levanta una de verdad).
 			env.Setenv("PORTERO_CONTRIBUTE_SERVER", "http://127.0.0.1:1")
+			// La CLI aporta por defecto; los scripts no, salvo los de aportes.
+			env.Setenv("PORTERO_SHARE", "0")
 			if os.Getenv(pgtest.EnvDSN) != "" {
 				env.Setenv("PORTERO_DATABASE_URL", pgtest.DSN(t))
 			}

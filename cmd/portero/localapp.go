@@ -133,8 +133,8 @@ func openBrowser(ctx context.Context, url string, logger *slog.Logger) {
 }
 
 // localSearcher corre cada búsqueda de la web local como un `portero search`
-// a la base SQLite: misma configuración, mismo ritmo, y aporta si las
-// credenciales dicen "always".
+// a la base SQLite: misma configuración, mismo ritmo, y aporta si la
+// casilla está marcada.
 type localSearcher struct {
 	g      *globalFlags
 	db     string
@@ -165,8 +165,8 @@ func (s localSearcher) Search(ctx context.Context, f local.SearchForm, sink loca
 	// Checkpoints junto a la base: una búsqueda frenada sigue donde quedó.
 	cfg.CheckpointDir = filepath.Join(filepath.Dir(s.db), "checkpoints")
 	// El checkbox manda: marcado aporta (la clave se crea sola la primera
-	// vez); desmarcado no aporta aunque la clave diga "always".
-	cfg.Share, cfg.ShareDisabled = f.Share, !f.Share
+	// vez) aunque se haya corrido `contribute off`; desmarcado no aporta.
+	cfg.Share, cfg.ShareForced, cfg.ShareDisabled = f.Share, f.Share, !f.Share
 	key := defaultResumeKey(cat, sq)
 	src, err := cat.Get(sq.Source)
 	if err != nil {

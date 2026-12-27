@@ -108,7 +108,7 @@ func runWatch(cmd *cobra.Command, g *globalFlags, f watchFlags) error {
 		if err != nil {
 			return nil, err
 		}
-		// Con --share cada búsqueda vigilada también se aporta.
+		// Si la corrida aporta, cada búsqueda vigilada también.
 		if shared, ok := a.Share(st, q.Source).(usecase.TrackedStore); ok {
 			return shared, nil
 		}

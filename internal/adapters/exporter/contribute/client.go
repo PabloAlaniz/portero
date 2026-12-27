@@ -22,8 +22,9 @@ import (
 type Credentials struct {
 	Server string `json:"server"`
 	Key    string `json:"key"`
-	// Always aporta en cada búsqueda sin necesidad de --share.
-	Always bool `json:"always,omitempty"`
+	// Off apaga los aportes (`portero contribute off`): por defecto cada
+	// búsqueda aporta. Vale aunque todavía no haya clave.
+	Off bool `json:"off,omitempty"`
 }
 
 // ConfigEnv permite usar otro archivo de configuración (tests, varios perfiles).

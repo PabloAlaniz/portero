@@ -65,7 +65,7 @@ Cada worker tiene su propio fetcher; con más de uno conviene usar proxies.`,
 	fl.DurationVar(&f.backupMaxAge, "backup-max-age", 26*time.Hour, "antigüedad máxima del último backup antes de avisar")
 	fl.IntVar(&f.alertAfter, "alert-after", 3, "fallas seguidas de una unidad para avisar a los canales de operación")
 	fl.BoolVar(&f.signup, "signup", true, "permitir que cualquiera cree una cuenta desde la web (para favoritos)")
-	fl.BoolVar(&f.contributions, "contributions", true, "recibir aportes de la comunidad por /api/v1 (portero search --share)")
+	fl.BoolVar(&f.contributions, "contributions", true, "recibir aportes de la comunidad por /api/v1 (lo que suben las búsquedas de la CLI)")
 	fl.IntVar(&f.spotChecks, "contribution-spot-checks", usecase.DefaultContributionLimits.SpotChecks,
 		"avisos de cada aporte, elegidos al azar, que se verifican bajando su ficha del sitio real (0 = no verificar)")
 	fl.DurationVar(&f.sitemapEvery, "sitemap-every", 12*time.Hour, "leer el sitemap de avisos de la fuente cada tanto (~3 pedidos; 0 = nunca)")

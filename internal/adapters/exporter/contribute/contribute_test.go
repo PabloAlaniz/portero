@@ -251,7 +251,7 @@ func TestCredentials(t *testing.T) {
 	if _, err := LoadCredentials(path); !errors.Is(err, ErrNotLoggedIn) {
 		t.Fatalf("sin archivo: %v", err)
 	}
-	c := Credentials{Server: "https://portero.example.org", Key: "ptc_x", Always: true}
+	c := Credentials{Server: "https://portero.example.org", Key: "ptc_x", Off: true}
 	if err := SaveCredentials(path, c); err != nil {
 		t.Fatal(err)
 	}

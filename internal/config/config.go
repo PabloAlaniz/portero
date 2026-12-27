@@ -65,15 +65,18 @@ type Config struct {
 	CheckpointDir string
 	LogLevel      string // debug | info | warn | error
 	LogFormat     string // text | json
-	// Share sube a la web compartida los avisos de esta corrida (--share).
-	// Requiere `portero contribute login`. Con "always" en las credenciales
-	// se aporta aunque no se pase el flag.
+	// Share sube a la web compartida los avisos de esta corrida. La CLI lo
+	// prende por defecto (--share=false o PORTERO_SHARE=0 lo apagan para una
+	// corrida; `portero contribute off`, para siempre).
 	Share bool
+	// ShareForced: se pidió aportar a mano (--share, casilla de la web
+	// local), así que se aporta aunque las credenciales digan "off".
+	ShareForced bool
 	// ContributeConfig es el archivo de credenciales de aportante (vacío =
 	// el de siempre en el directorio de configuración del usuario).
 	ContributeConfig string
-	// ShareDisabled apaga los aportes aunque las credenciales digan
-	// "always" (el servidor no se aporta a sí mismo).
+	// ShareDisabled apaga los aportes pase lo que pase (el servidor no se
+	// aporta a sí mismo).
 	ShareDisabled bool
 	// ContributeServer es la web compartida a la que se aporta. La primera
 	// vez que se aporta se pide ahí una clave anónima, sin pasos manuales.
