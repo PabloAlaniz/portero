@@ -19,4 +19,4 @@ fi
 # Retención (los nombres llevan la fecha: el orden alfabético es el temporal).
 ls -1 "$dir"/portero-*.dump | sort -r | tail -n +8 | while read -r f; do rm -f "$f"; done
 ls -1 "$dir"/semanal-*.dump 2>/dev/null | sort -r | tail -n +5 | while read -r f; do rm -f "$f"; done
-echo "backup ok: $dir/portero-$stamp.dump ($(du -h "$dir/portero-$stamp.dump" | cut -zonaprop))"
+echo "backup ok: $dir/portero-$stamp.dump ($(du -h "$dir/portero-$stamp.dump" | cut -f1))"

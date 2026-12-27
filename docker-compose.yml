@@ -33,6 +33,10 @@ services:
       retries: 10
 
   app:
+    # Sin PORTERO_IMAGE se compila acá (--build). Con PORTERO_IMAGE se usa una
+    # imagen publicada (ghcr.io/pabloalaniz/portero:<versión>, ver
+    # scripts/autoupdate.sh): `docker compose pull app && docker compose up -d --no-build`.
+    image: ${PORTERO_IMAGE:-portero-app}
     build: .
     restart: unless-stopped
     depends_on:

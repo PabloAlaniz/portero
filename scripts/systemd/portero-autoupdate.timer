@@ -1,0 +1,10 @@
+[Unit]
+Description=Busca un release nuevo de portero cada hora
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

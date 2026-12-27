@@ -36,8 +36,8 @@ servidor no responde, la búsqueda sigue igual sin aportar.
   cookies ni nada de la computadora; la clave es anónima y el servidor
   guarda solo su hash.
 - **El servidor nunca pide nada:** la herramienta solo sube lo que el
-  usuario eligió buscar, al ritmo de siempre (mismos delays, mismas 5
-  páginas). No hay tareas ni URLs asignadas desde el servidor.
+  usuario eligió buscar, al ritmo de siempre (mismos delays, mismo tope
+  de páginas de la fuente). No hay tareas ni URLs asignadas desde el servidor.
 - **Nunca rompe la búsqueda local:** la corrida se escribe primero en disco
   (`~/.config/portero/spool` o el equivalente del sistema) y se sube al
   terminar; si no hay red queda pendiente.

@@ -187,6 +187,34 @@ corta y se retoma desde su checkpoint.
   `--backup-dir` tiene más de `--backup-max-age` (26 h).
 - En una Mac, si el equipo se suspende el crawler se frena y retoma solo.
 
+### Actualizar solo con cada release
+
+`scripts/autoupdate.sh` deja el servidor en el último release sin compilar
+nada y sin abrir ningún puerto: es el servidor el que sale a preguntar.
+Cada corrida hace un pedido a GitHub; si no hay release nuevo, termina ahí.
+Si lo hay:
+
+1. baja la imagen de ese tag de `ghcr.io/pabloalaniz/portero` (nunca `latest`);
+2. hace un backup de la base;
+3. trae del release el `docker-compose.yml`, `scripts/` y `examples/`;
+4. levanta la app y espera a que responda `/healthz`;
+5. si no responde, vuelve a la imagen anterior.
+
+Todo queda anotado en `deploy.log`. La versión instalada está en `.release`
+y la imagen en uso, en `PORTERO_IMAGE` de `.env`. Nunca baja de versión.
+
+```bash
+cp scripts/autoupdate.sh ./autoupdate.sh     # copia fuera de scripts/, que se pisa en cada release
+sudo cp scripts/systemd/portero-autoupdate.* /etc/systemd/system/
+sudoedit /etc/systemd/system/portero-autoupdate.service   # User y ruta
+sudo systemctl daemon-reload && sudo systemctl enable --now portero-autoupdate.timer
+systemctl list-timers portero-autoupdate.timer            # próxima corrida
+```
+
+Necesita `curl`, `jq`, `rsync` y que el usuario pueda usar Docker. La
+vuelta atrás cambia la imagen, no la base: si el release aplicó una
+migración, el backup previo queda en `backups/`.
+
 ### La imagen Docker
 
 La imagen de `ghcr.io/pabloalaniz/portero` trae Chromium para el fetcher

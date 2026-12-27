@@ -6,6 +6,22 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 (`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`); las notas de cada
 release en GitHub las arma goreleaser a partir de ellos.
 
+## [0.1.1] - 2026-12-27
+
+### Agregado
+
+- `scripts/autoupdate.sh` y unidades de systemd de ejemplo: un servidor con
+  docker compose se actualiza solo al último release (backup, imagen
+  publicada, verificación de `/healthz` y vuelta atrás). `docker-compose.yml`
+  acepta `PORTERO_IMAGE` para usar la imagen publicada en vez de compilar.
+
+### Corregido
+
+- `scripts/backup.sh` terminaba con un error de `cut` en la línea de resumen
+  (el backup se hacía igual).
+- La página `/zonas` sugería `--share`, que ya no hace falta.
+- La imagen Docker informa la versión sin `v`, igual que los binarios.
+
 ## [0.1.0] - 2026-12-27
 
 Primera versión pública.

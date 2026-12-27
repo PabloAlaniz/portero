@@ -18,7 +18,7 @@
   <h2 id="z-how">Sumar una zona</h2>
   <p>Con la herramienta instalada (<a href="https://github.com/pabloalaniz/portero">portero</a>), abrí la web en tu compu y buscá con «Aportar esta búsqueda» marcado, o desde la terminal:</p>
   <pre class="code"><code>portero app
-portero search --location {{$d.Example}} --share</code></pre>
+portero search --location {{$d.Example}}</code></pre>
   <p class="muted small">Se suben los avisos que encontraste y una muestra de las páginas para verificarlos; nada tuyo. La herramienta nunca recibe pedidos de esta web.</p>
 </section>
 
@@ -35,7 +35,7 @@ portero search --location {{$d.Example}} --share</code></pre>
       <td>{{ago .LastSeen}}</td>
       <td class="num">{{int .Active}}</td>
       <td class="num">{{.Contributors}}</td>
-      <td><code class="small">portero search --location {{.Slug}} --share</code></td>
+      <td><code class="small">portero search --location {{.Slug}}</code></td>
     </tr>
     {{else}}<tr><td colspan="6" class="empty">Todavía no hay aportes. Sé la primera persona en sumar tu zona.</td></tr>{{end}}
     </tbody>
