@@ -1,0 +1,18 @@
+# fetch guarda el HTML crudo (comprimido si termina en .gz).
+exec portero fetch $SITE/departamentos-alquiler-palermo.html -o pagina.html
+grep '__PRELOADED_STATE__' pagina.html
+exec portero fetch $SITE/departamentos-alquiler-palermo.html -o pagina.html.gz
+exists pagina.html.gz
+! grep '__PRELOADED_STATE__' pagina.html.gz
+
+# Solo páginas de la fuente y nunca sus APIs internas.
+! exec portero fetch https://example.com/x.html -o x.html
+stderr 'ninguna fuente reconoce'
+! exec portero fetch $SITE/rplis-api/postings -o x.html
+! exec portero fetch $SITE/avisos-api/x -o x.html
+stderr 'APIs internas'
+! exec portero fetch $SITE/x.html
+stderr 'falta -o'
+
+# Un challenge da el código 3.
+exitcode 3 portero fetch $SITE/bloqueado.html -o b.html --retries 1

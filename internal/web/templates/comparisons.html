@@ -1,0 +1,49 @@
+{{define "content"}}{{$d := .Data}}{{$f := $d.Form}}
+<div class="page-head">
+  <div><h1>Comparar con la zona</h1>
+  <p class="muted">Pegá la URL de un aviso (de cualquier fuente) y lo ponemos frente a los similares de alrededor: precio, precio por m², expensas, vistas y subas o bajas en el tiempo.</p></div>
+</div>
+{{with $d.Error}}<div class="alert alert-error" role="alert">{{.}}</div>{{end}}
+<section class="section panel">
+  <h2>Nueva comparación</h2>
+  <form method="post" action="/comparar" class="compare-form">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <div class="field">
+      <label for="cmp-aviso">URL o id del aviso</label>
+      <input id="cmp-aviso" name="aviso" required value="{{$f.Listing}}" inputmode="url" autocomplete="off"
+        placeholder="zonaprop/60024910 o la URL de la ficha">
+    </div>
+    <div class="field-row">
+      <div class="field"><label for="cmp-radio">Radio (km)</label>
+        <input id="cmp-radio" name="radio" value="{{$f.RadiusKm}}" inputmode="decimal" required></div>
+      <div class="field"><label for="cmp-amb">Ambientes ±</label>
+        <input id="cmp-amb" name="ambientes" value="{{$f.Rooms}}" inputmode="numeric" placeholder="sin filtrar"></div>
+      <div class="field"><label for="cmp-sup">Superficie ± %</label>
+        <input id="cmp-sup" name="superficie" value="{{$f.AreaPct}}" inputmode="numeric" placeholder="0 = sin filtrar"></div>
+    </div>
+    <div class="field-row checks">
+      <label><input type="checkbox" name="cualquier_tipo" value="1" {{if $f.AnyType}}checked{{end}}> Incluir otros tipos de propiedad</label>
+      <label><input type="checkbox" name="bajas" value="1" {{if $f.Delisted}}checked{{end}}> Incluir avisos dados de baja</label>
+    </div>
+    <button class="btn btn-primary" type="submit">Comparar</button>
+    <p class="hint">Se lee la ficha del aviso al momento (tarda unos segundos). Los competidores salen de los avisos ya guardados de la zona; sus fichas se leen en segundo plano para medir vistas, y el grupo se vuelve a revisar cada día.</p>
+  </form>
+</section>
+
+<section class="section">
+  <h2>Mis comparaciones</h2>
+  {{if $d.List}}
+  <div class="cards">
+    {{range $d.List}}
+    <a class="card" href="/comparar/{{.ID}}">
+      <h3 class="card-title">{{if .TargetTitle}}{{truncate .TargetTitle 70}}{{else}}Aviso {{.TargetID}}{{end}}</h3>
+      <p class="muted small">{{.Criteria.Summary}}</p>
+      <p class="muted small">{{.Members}} {{if eq .Members 1}}competidor{{else}}competidores{{end}} · creada el {{date .CreatedAt}}{{with .LastRefreshedAt}} · revisada {{dateptr .}}{{end}}</p>
+    </a>
+    {{end}}
+  </div>
+  {{else}}
+  <p class="muted">Todavía no comparaste ningún aviso. También podés empezar desde la ficha de cualquier aviso con «Comparar con la zona».</p>
+  {{end}}
+</section>
+{{end}}

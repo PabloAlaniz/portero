@@ -1,0 +1,102 @@
+# portero watch contra la fuente falso. La ruta "rotando-watch" cambia entre
+# pedidos: en el 2do ciclo aparece 99999999, se va 48845214 y un precio baja.
+
+# --check valida y muestra las URLs sin hacer requests.
+env HOOK=$SITE/hook/watch
+env TG_TOKEN=TEST
+exec portero watch -c searches.yaml --check
+stdout 'canales: stdout, webhook, telegram, slack'
+stdout 'deptos +1 +nuevos,bajas,bajan +http://.*/departamentos-alquiler-rotando-watch-2-ambientes-orden-publicado-descendente.html'
+stdout 'casas +2 +nuevos,bajas,bajan,suben,≥5% +http://.*/casas-venta-tigre-orden-precio-ascendente.html'
+
+# Un token sin definir es un error antes de arrancar.
+env TG_TOKEN=
+! exec portero watch -c searches.yaml --check
+stderr 'variable de entorno sin definir: TG_TOKEN'
+env TG_TOKEN=TEST
+
+# Una clave mal escrita también.
+! exec portero watch -c typo.yaml --check
+stderr 'field ambiente not found'
+
+# Más de 5 páginas viola robots.txt.
+! exec portero watch -c muchas.yaml --check
+stderr 'pages 6: Zonaprop permite hasta 5'
+
+# Ciclo 1: línea de base, sin alertas.
+exec portero watch -c searches.yaml --once --only deptos
+! stdout .
+! hooklog /hook/watch
+exists portero.db
+
+# Ciclo 2: una alerta por cada canal.
+exec portero watch -c searches.yaml --once --only deptos --stats-out stats.json
+stdout 'Portero · deptos: 1 nuevo, 1 cambio de precio, 1 baja'
+stdout '99999999'
+hooklog /hook/watch
+stdout '"search":"deptos"'
+stdout '"id":"99999999"'
+hooklog /botTEST/sendMessage
+stdout '"chat_id":"42"'
+hooklog /slack/T000/B000
+stdout '1 nuevo, 1 cambio de precio, 1 baja'
+grep '"command": "watch"' stats.json
+grep '"notified": true' stats.json
+
+# El diff de la base coincide con la alerta.
+exec portero diff --db portero.db
+stdout 'Nuevos \(1\)'
+
+# Una búsqueda bloqueada da el código 3 con --once.
+exitcode 3 portero watch -c bloqueada.yaml --once --retries 1
+
+# --test-notify manda un ejemplo y no toca la fuente.
+exec portero watch -c searches.yaml --test-notify --only deptos
+stdout 'Portero · prueba: 1 nuevo, 1 cambio de precio'
+
+# Varios ciclos con intervalo corto (permitido fuera de la fuente real).
+exec portero watch -c searches.yaml --only deptos --cycles 2 --interval 50ms --log-level info
+stderr 'ciclo terminado" ciclo=2'
+
+-- searches.yaml --
+db: portero.db
+interval: 6h
+notify:
+  - type: stdout
+  - type: webhook
+    url: ${HOOK}
+    secret: abc
+  - type: telegram
+    token: ${TG_TOKEN}
+    chat_id: "42"
+    api_url: $SITE
+  - type: slack
+    url: $SITE/slack/T000/B000
+searches:
+  - name: deptos
+    location: rotando-watch
+    ambientes: 2
+  - name: casas
+    operation: venta
+    type: casas
+    location: tigre
+    sort: precio-ascendente
+    pages: 2
+    alert:
+      price_rises: true
+      min_change_pct: 5
+-- typo.yaml --
+db: portero.db
+searches:
+  - name: x
+    ambiente: 2
+-- muchas.yaml --
+db: portero.db
+searches:
+  - name: x
+    pages: 6
+-- bloqueada.yaml --
+db: w2.db
+searches:
+  - name: b
+    location: bloqueado

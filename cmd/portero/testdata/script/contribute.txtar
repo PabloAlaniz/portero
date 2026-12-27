@@ -1,0 +1,23 @@
+# Aportar es opcional y nunca rompe la búsqueda: con la web compartida caída,
+# --share intenta pedir la clave, avisa y la búsqueda sigue igual.
+exec portero search --location retiro --share -o a.jsonl --log-level warn
+exists a.jsonl
+stderr 'no se pudo pedir la clave, queda pendiente'
+! exists contribute.json
+
+# Sin --share no se toca la red ni se avisa nada.
+exec portero search --location retiro -o b.jsonl --log-level warn
+exists b.jsonl
+! stderr 'aportes'
+
+exitcode 1 portero contribute status
+stderr 'no hay clave'
+
+exitcode 1 portero contribute login
+stderr 'pidiendo la clave'
+
+exitcode 1 portero contribute always on
+stderr 'no hay clave'
+
+exec portero contribute logout
+stdout 'clave borrada'

@@ -1,0 +1,31 @@
+# --format postgres y portero migrate (necesita PORTERO_PG_TEST_DSN).
+[!postgres] skip 'sin PORTERO_PG_TEST_DSN'
+
+exec portero migrate --status
+stdout 'esquema: 0 de [0-9]+ migraciones'
+exec portero migrate
+stdout 'migraciones aplicadas: [1-9]'
+exec portero migrate
+stdout 'migraciones aplicadas: 0'
+
+# Dos corridas completas de una búsqueda que cambia entre pedidos (ruta
+# "rotando-pg": 1 página; en la 2da se va 48845214, aparece 99999999 y un
+# precio baja 10 %). --out vacío toma PORTERO_DATABASE_URL.
+exitcode 0 portero search --location rotando-pg --format postgres --log-level info
+stderr 'corrida registrada.*completa=true avisos=30 bajas=0'
+exitcode 0 portero search --location rotando-pg --format postgres --log-level info
+stderr 'corrida registrada.*completa=true avisos=30 bajas=1'
+
+pgq 'SELECT COUNT(*) FROM listings'
+stdout '^31$'
+pgq 'SELECT source_id FROM listings WHERE delisted_at IS NOT NULL'
+stdout '^48845214$'
+pgq 'SELECT previous_amount, amount FROM price_changes'
+stdout '^1.2e\+06\|1.08e\+06$'
+pgq 'SELECT COUNT(*) FROM runs WHERE complete'
+stdout '^2$'
+
+# Una URL inválida no muestra la clave.
+! exec portero search --location palermo --format postgres -o postgres://u:secreto@[::1
+stderr 'URL de postgres inválida'
+! stderr secreto

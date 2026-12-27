@@ -1,0 +1,81 @@
+# Búsquedas vigiladas por `portero watch`.
+#
+#   portero watch -c examples/searches.yaml --check        # valida, sin red
+#   portero watch -c examples/searches.yaml --test-notify  # prueba los canales
+#   portero watch -c examples/searches.yaml --once         # un ciclo (cron)
+#   portero watch -c examples/searches.yaml                # loop
+#
+# Las claves desconocidas son un error (un typo no se ignora en silencio).
+# ${VARIABLE} y $VARIABLE se expanden desde el entorno en db y notify; una
+# variable sin definir es un error. Los secretos van en variables, no acá.
+
+# Base SQLite con el historial (la misma que leen `diff` y `stats`).
+db: portero-watch.db
+
+# Intervalo entre ciclos (±10 % al azar). Mínimo contra Zonaprop: 10m.
+# Acepta 30m, 6h, 1d.
+interval: 6h
+
+# Canales de alerta (`portero notifiers` los lista). Sin notify, stdout.
+notify:
+  - type: stdout
+
+  # POST JSON con la alerta completa y el texto. Con secret, el header
+  # X-Portero-Signature lleva sha256=<HMAC-SHA256 del cuerpo>.
+  # - type: webhook
+  #   url: https://example.com/portero
+  #   secret: ${PORTERO_WEBHOOK_SECRET}
+
+  # Bot de Telegram: token de @BotFather; chat_id del chat, grupo o canal.
+  # - type: telegram
+  #   token: ${PORTERO_TELEGRAM_TOKEN}
+  #   chat_id: "${PORTERO_TELEGRAM_CHAT}"
+
+  # Incoming webhook de Slack.
+  # - type: slack
+  #   url: ${PORTERO_SLACK_WEBHOOK}
+
+  # Todos aceptan max_items: avisos listados por sección (default 10).
+
+# Valores por defecto de cada búsqueda.
+defaults:
+  pages: 2            # 1 a 5 (robots.txt de las fuentes)
+  details: 0          # fichas a visitar por búsqueda
+  sort: publicado-descendente
+  alert:
+    new: true         # avisos que aparecen por primera vez
+    delisted: true    # bajas (solo si la búsqueda entra entera en `pages`)
+    price_drops: true
+    price_rises: false
+    expenses: false   # incluir cambios de expensas
+    min_change_pct: 0 # ignorar cambios de precio menores a este %
+
+# Mismos filtros que `portero search` (flags con - pasan a _):
+# source (la fuente; sin source, la de por defecto), operation, type,
+# location, url, price_min, price_max, currency, ambientes,
+# dormitorios, banos, cocheras, superficie, cubierta, publicado_dias,
+# antiguedad, apto_credito, sort, pages, details, alert.
+searches:
+  - name: 2amb-palermo
+    operation: alquiler
+    type: departamentos
+    location: palermo
+    ambientes: 2
+    price_max: 900000
+    currency: ARS
+
+  - name: casas-tigre-credito
+    operation: venta
+    type: casas
+    location: tigre
+    apto_credito: true
+    price_max: 250000
+    pages: 3
+    alert:
+      price_drops: true
+      min_change_pct: 3
+
+  # Una búsqueda copiada de la fuente (filtros que la CLI no modela).
+  - name: ph-villa-crespo
+    url: /ph-venta-villa-crespo.html
+    pages: 1

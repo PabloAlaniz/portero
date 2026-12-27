@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .Title}}{{.Title}} · {{end}}Portero en tu compu</title>
+<link rel="stylesheet" href="{{asset "app.css"}}">
+<link rel="icon" href="{{asset "favicon.svg"}}" type="image/svg+xml">
+<script src="{{asset "live.js"}}" defer></script>
+{{block "scripts" .}}{{end}}
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Portero en tu compu</a>
+  <nav class="nav">
+    <a href="/" {{if eq .Path "/"}}aria-current="page"{{end}}>Buscar</a>
+  </nav>
+</header>
+<main class="page">
+{{template "content" .}}
+</main>
+</body>
+</html>

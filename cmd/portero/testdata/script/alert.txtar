@@ -1,0 +1,18 @@
+# portero alert test: avisos de operación por stdout y Telegram.
+exec portero alert test
+stdout 'prueba de alertas: el canal funciona'
+stderr 'solo salida estándar'
+
+# Falta una de las dos variables: error, no un canal a medias.
+env PORTERO_ALERT_TELEGRAM_TOKEN=OPS
+! exec portero alert test
+stderr 'faltan PORTERO_ALERT_TELEGRAM_TOKEN y PORTERO_ALERT_TELEGRAM_CHAT'
+
+# Con las dos (y la API de la fuente falso), llega a Telegram.
+env PORTERO_ALERT_TELEGRAM_CHAT=99
+env PORTERO_ALERT_TELEGRAM_API=$SITE
+exec portero alert test
+! stderr 'solo salida'
+hooklog /botOPS/sendMessage
+stdout '"chat_id":"99"'
+stdout 'prueba de alertas'

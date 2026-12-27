@@ -1,0 +1,28 @@
+name: Proponer una mejora
+description: Una idea o funcionalidad nueva (para sumar una fuente, usá «Proponer una fuente»).
+labels: ["mejora"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qué problema resuelve
+      description: Contá qué querés hacer y por qué hoy no se puede o cuesta.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Qué proponés
+      description: Cómo te imaginás que funcione (comando, flag, pantalla…).
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas que pensaste
+  - type: checkboxes
+    id: help
+    attributes:
+      label: ¿La vas a implementar vos?
+      options:
+        - label: Sí, puedo abrir el PR.

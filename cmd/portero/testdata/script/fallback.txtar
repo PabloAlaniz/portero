@@ -1,0 +1,6 @@
+# Si la fuente deja de incluir __PRELOADED_STATE__, el parser dom rescata la
+# página y queda registrado como fallback (aviso en el log y en las métricas).
+exitcode 0 portero search --location sin-estado --log-level warn --stats-out stats.json -o out.jsonl
+stderr 'parser principal no pudo leer la página'
+grep '"fallback_pages": 1' stats.json
+grep -count=30 '^\{"id":' out.jsonl

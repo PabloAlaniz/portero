@@ -1,0 +1,14 @@
+# Los filtros llegan a la URL en el orden canónico de la fuente (se ve en el log).
+exitcode 0 portero search --operation venta --location palermo --banos 1 --dormitorios 1 --ambientes 2 --cocheras 1 --superficie 50-100 --cubierta --publicado-dias 7 --antiguedad 10 --price-min 100000 --price-max 300000 --log-level info -o out.jsonl
+stderr 'departamentos-venta-palermo-mas-de-1-bano-1-habitacion-2-ambientes-mas-de-1-garage-50-100-m2-cubiertos-publicado-hace-menos-de-1-semana-hasta-10-anos-100000-300000-dolar-orden-precio-ascendente\.html'
+
+exitcode 0 portero search --location palermo --apto-credito --antiguedad a-estrenar --superficie 40+ --log-level info -o out.jsonl
+stderr 'departamentos-alquiler-palermo-con-apto-credito-40-999999-m2-a-estrenar-orden-precio-ascendente\.html'
+
+# Valores fuera de las opciones de la fuente.
+exitcode 1 portero search --location palermo --publicado-dias 30
+stderr 'opciones: \[7 15\]'
+exitcode 1 portero search --location palermo --antiguedad nueva
+stderr 'antigüedad'
+exitcode 1 portero search --location palermo --superficie grande
+stderr 'superficie'

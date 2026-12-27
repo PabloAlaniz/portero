@@ -1,0 +1,31 @@
+{{define "content"}}{{$d := .Data}}
+<div class="page-head">
+  <div><h1>Favoritos</h1>
+  <p class="muted">Tus listas de avisos. Marcá avisos con ☆ desde la exploración o la ficha.</p></div>
+</div>
+{{with $d.Error}}<div class="alert alert-error" role="alert">{{.}}</div>{{end}}
+{{if $d.Lists}}
+<div class="cards">
+  {{range $d.Lists}}
+  <a class="card" href="/favoritos/{{.ID}}">
+    <h2 class="card-title">★ {{.Name}}</h2>
+    <p class="muted small">{{.Count}} {{if eq .Count 1}}aviso{{else}}avisos{{end}} · creada el {{date .CreatedAt}}</p>
+  </a>
+  {{end}}
+</div>
+{{else}}
+<div class="empty-state">
+  <h2>Todavía no tenés listas</h2>
+  <p class="muted">Tocá ☆ en cualquier aviso de <a href="/">Explorar</a> y se crea la lista «Favoritos».</p>
+</div>
+{{end}}
+<section class="section panel narrow">
+  <h2>Nueva lista</h2>
+  <form method="post" action="/favoritos" class="inline-form">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <label for="list-name" class="sr-only">Nombre</label>
+    <input id="list-name" name="name" required maxlength="60" placeholder="p. ej. Para visitar">
+    <button class="btn btn-primary" type="submit">Crear</button>
+  </form>
+</section>
+{{end}}

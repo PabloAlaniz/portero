@@ -1,0 +1,189 @@
+# Fuentes
+
+portero lee avisos de **fuentes**: portales inmobiliarios, sitios de
+inmobiliarias, cualquier lugar que publique avisos en páginas HTML públicas.
+Cada fuente es un paquete independiente que implementa el mismo contrato
+(`ports.Source`). Los casos de uso, la base, la web, las alertas y los aportes
+funcionan igual con cualquiera.
+
+| ID | Nombre | Estado | Capacidades |
+|---|---|---|---|
+| `zonaprop` | Zonaprop | soportada | búsqueda, ficha, `--url`, sitemap |
+| … | ¿la tuya? | | |
+
+`portero fuentes` muestra las registradas en tu versión.
+
+## Ids y nombres
+
+Cada fuente tiene un id corto y estable, el nombre del sitio en minúsculas (`zonaprop`), que es el que va en los
+datos (`zonaprop/48845214`), la CLI (`--source zonaprop`) y la config, y un nombre visible:
+el del sitio («Zonaprop»). portero es un proyecto independiente, sin relación
+con ninguno de los sitios que lee.
+
+## Sumar una fuente
+
+Una fuente nueva **no cambia el contrato base**: ni `internal/domain`, ni
+`internal/ports`, ni `internal/usecase`, ni la base, ni la web. Si para sumarla
+necesitás tocar alguno, abrí un issue antes: es un cambio de contrato y se
+discute aparte.
+
+### 0. Proponela
+
+Abrí un issue con la plantilla **Proponer una fuente**. Antes de escribir
+código hay que confirmar que la fuente cumple la política:
+
+- **Solo páginas HTML públicas**, las mismas que ve cualquier visitante. No se
+  usan APIs internas, endpoints privados, login ni cuentas.
+- **Dentro de los límites de `robots.txt`** (por ejemplo, cuántas páginas de
+  una búsqueda se pueden pedir). portero no lee `robots.txt` al correr: cada
+  fuente lleva esos límites en su código y hay que revisarlos cuando el sitio
+  los cambia.
+- **Ritmo bajo**: el mismo de siempre (4–9 s entre pedidos por defecto) y
+  corte ante bloqueos repetidos. Los pedidos se presentan como los de un
+  navegador (el método por defecto imita a Chrome, y `--fetcher browser` usa
+  Chrome de verdad); no se resuelven captchas ni se usan cuentas.
+- **Sin datos personales de contacto** de los anunciantes (teléfonos,
+  WhatsApp, emails).
+
+### 1. Elegí el id
+
+El nombre del sitio en minúsculas, solo letras y dígitos, sin puntos ni guiones (para `www.mi-sitio.com.ar`, `misitio`). Tiene que estar libre en `portero fuentes`.
+El nombre visible es el del sitio.
+
+### 2. Creá el paquete
+
+```text
+internal/sources/misitio/
+├── misitio.go            # ID, Name, DefaultBaseURL, New y los métodos de ports.Source
+├── misitio_test.go       # sourcetest.Run con tus fixtures
+└── internal/        # lo propio de la fuente: URLs, parsers… (nadie más lo importa)
+testdata/misitio/         # páginas reales guardadas con `portero fetch`
+```
+
+El contrato (`internal/ports/source.go`):
+
+```go
+type Source interface {
+    Info() SourceInfo     // ID "misitio", Name "<Sitio>", BaseURL, PhotoHosts (dominios de sus fotos)
+    Policy() SourcePolicy // avisos por página, tope de páginas, partición por precio, intervalo de watch
+    SearchURL(q domain.SearchQuery, page int) (string, error)
+    DetailURL(idOrURL string) (string, error)
+    ListingID(rawURL string) (id string, ok bool) // ¿es una ficha mía? ¿qué id tiene?
+    Owns(rawURL string) bool                      // ¿es una URL de mi sitio?
+    ParseListingPage(body []byte, pageURL string) (domain.SearchResultPage, error)
+    ParseDetail(body []byte, pageURL string) (domain.Listing, error)
+}
+```
+
+Un esqueleto:
+
+```go
+// Package misitio es <Sitio>: <qué tipo de sitio es>.
+package misitio
+
+const (
+    ID             domain.SourceID = "misitio"
+    Name                           = "<Sitio>"
+    DefaultBaseURL                 = "https://…"
+)
+
+func New(baseURL string) (*Source, error) { … }
+```
+
+Algunas reglas:
+
+- **Traducí el vocabulario canónico.** `domain.SearchQuery` trae operación,
+  tipo (`departamentos`, `casas`, `ph`…, ver `domain.NormalizePropertyType`),
+  ubicación (`domain.Slugify`), ambientes, precio y filtros. Tu `SearchURL`
+  los traduce al formato del sitio. Si el sitio no admite algún filtro o
+  valor, devolvé un error que envuelva `domain.ErrInvalidQuery`, en vez de
+  ignorarlo.
+- **Marcá cada aviso** con `Source = ID` y `Parser` = el parser que lo leyó.
+  `ID` es el id del aviso **en tu fuente**; portero lo combina con la fuente
+  (`misitio/123`) para que no choque con otras.
+- **Política (`SourcePolicy`).** `PageSize` (avisos por página),
+  `MaxPagesPerSearch` (cuántas páginas de una búsqueda permite su
+  robots.txt; los casos de uso nunca piden más), `PriceSplit` (si partir una
+  búsqueda en dos rangos de precio la cubre entera: la fuente filtra por
+  precio y convierte entre monedas; si no, las búsquedas largas se truncan)
+  y `MinWatchInterval`.
+- **Informá el total.** `ParseListingPage` tiene que llenar
+  `Paging.TotalPages` (0 solo si no hay resultados): con eso se sabe si una
+  vuelta fue completa y se pueden marcar bajas. Sin total, nunca se marcan.
+- **Sin datos que reconocer, `ports.ErrNoData`.** Si una página no tiene
+  avisos reconocibles, devolvé ese error (o uno que lo envuelva) y no una
+  página vacía.
+- **Usá `sourcekit` para lo genérico:** `Chain` (parser principal con
+  respaldos), `jsobject` (objetos JS embebidos) y `sitemapxml`. Si escribís
+  algo que le sirve a más de una fuente, va ahí, no en tu paquete.
+- **Una fuente no importa a otra.** `internal/sources/arch_test.go` lo
+  controla (depguard, por su parte, impide que el resto del código importe
+  una fuente concreta).
+
+Capacidades opcionales (se detectan solas):
+
+- `ports.SearchURLParser`: aceptar una URL de búsqueda pegada del navegador
+  (`portero search --url …`).
+- `ports.SitemapSource`: si el sitio publica un sitemap de avisos, `serve` lo
+  lee para saber qué se publicó sin paginar.
+
+### 3. Registrala
+
+En `internal/app/sources.go`, el import y una línea en `init`:
+
+```go
+import "github.com/pabloalaniz/portero/internal/sources/misitio"
+
+RegisterSource(misitio.ID, func(base string) (ports.Source, error) { return misitio.New(base) })
+```
+
+Hacelo antes de guardar fixtures: `portero fetch` solo baja páginas de
+fuentes registradas. Eso es todo el cableado: la CLI (`--source misitio`), los YAML (`source: misitio`), la
+web, las alertas, los aportes y el servidor la usan sin más cambios. La URL
+base se puede pisar con `PORTERO_SOURCE_MISITIO_BASE_URL`.
+
+### 4. Guardá fixtures
+
+```bash
+portero fetch --source misitio --base-url https://… /una-busqueda -o testdata/misitio/listing_<zona>_$(date +%F).html.gz
+portero fetch --source misitio --base-url https://… /un-aviso     -o testdata/misitio/detail_<id>_$(date +%F).html.gz
+```
+
+Usá `.gz` y poné la fecha en el nombre.
+
+### 5. Pasá el kit de conformidad
+
+```go
+func TestConformance(t *testing.T) {
+    src, _ := misitio.New("https://www.portal.test")
+    sourcetest.Run(t, src, sourcetest.Fixtures{
+        ListingPage:    testutil.Fixture(t, "misitio/listing_….html.gz"),
+        ListingPageURL: "https://www.portal.test/…",
+        MinListings:    20,
+        Detail:         testutil.Fixture(t, "misitio/detail_….html.gz"),
+        DetailURL:      "https://www.portal.test/…",
+        WantDetailID:   "…",
+        Queries:        []domain.SearchQuery{ /* búsquedas que tu fuente sabe armar */ },
+        Sitemap:        nil, // un archivo de sitemap, si implementás ports.SitemapSource
+    })
+}
+```
+
+El kit verifica que las URLs sean de la fuente y que la página 2 sea otra URL,
+que la página informe el total, que cada aviso tenga fuente, parser, id y una
+URL que la fuente reconozca, que la ficha coincida con su id y que el HTML
+basura dé error sin entrar en pánico. Sumá también tus propios tests de parser con los fixtures (ver
+`internal/sources/zonaprop` como ejemplo).
+
+### 6. Documentala y abrí el PR
+
+- Sumá la fila a la tabla de arriba y a la del README.
+- Una línea en `CHANGELOG.md` (**Sin publicar → Agregado**).
+- Sumá el id a la matriz de `.github/workflows/drift.yml`, para que el
+  chequeo semanal de `doctor` también la cubra.
+- Verificá: `make all`, `portero fuentes`, una búsqueda real chica
+  (`portero search --source misitio … --pages 1`) y `portero doctor --source misitio`.
+
+## Cuando una fuente cambia su HTML
+
+Ver [cambio-html.md](cambio-html.md).

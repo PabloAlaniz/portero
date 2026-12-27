@@ -1,0 +1,11 @@
+# portero fuentes: lista las fuentes registradas y su política.
+exec portero fuentes
+stdout '^zonaprop \* +Zonaprop '
+stdout 'hasta 5'
+stdout 'búsqueda, ficha, --url, sitemap'
+stdout 'la fuente por defecto'
+
+# Una fuente desconocida es un error que lista las válidas.
+! exec portero search --source f99 --location palermo
+stderr 'f99'
+stderr 'zonaprop'

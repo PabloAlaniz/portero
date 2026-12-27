@@ -1,0 +1,50 @@
+name: Reportar un error
+description: Algo no funciona como dice la documentación.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ¡Gracias por avisar! Si es una vulnerabilidad de seguridad, **no la publiques acá**: seguí [SECURITY.md](../blob/main/SECURITY.md).
+
+        Si una fuente dejó de traer avisos, probá primero `portero doctor`: muchas veces el sitio cambió su HTML (ver [docs/cambio-html.md](../blob/main/docs/cambio-html.md)).
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué pasó
+      description: Qué hiciste, qué esperabas y qué pasó en cambio.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Cómo reproducirlo
+      description: El comando exacto (o los pasos en `portero app`) y, si aplica, el `searches.yaml`.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Salida o log
+      description: Con `--log-level debug` si podés. Sacá claves, tokens y URLs de webhooks.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Versión
+      description: La salida de `portero version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Cómo lo instalaste
+      options: [Binario de Releases, go install, Docker, Compilado desde el código]
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Sistema operativo
+      placeholder: macOS 15, Ubuntu 24.04, Windows 11…

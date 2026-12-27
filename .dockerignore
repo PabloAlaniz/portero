@@ -1,0 +1,9 @@
+.git
+bin
+out
+coverage.out
+dist
+*.db
+*.db-*
+*.parquet
+.portero

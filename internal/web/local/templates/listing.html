@@ -1,0 +1,33 @@
+{{define "content"}}{{$d := .Data}}{{$l := $d.L}}
+<p class="crumbs"><a href="/">← Buscar</a></p>
+<div class="page-head">
+  <div><h1>{{if $l.Title}}{{$l.Title}}{{else}}Aviso {{$l.ID}}{{end}}</h1>
+  <p class="muted">{{$l.Location.Address}}{{if $l.Location.Neighborhood}} · {{$l.Location.Neighborhood}}{{end}}</p></div>
+  <a class="btn" href="{{$l.URL}}" rel="noopener noreferrer" target="_blank">Ver en {{sourceName $l.Source}}</a>
+</div>
+{{if $d.Photos}}<div class="gallery">{{range $d.Photos}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{end}}</div>{{end}}
+<div class="two-col section-gap">
+<section>
+  <h2>Datos</h2>
+  <dl class="facts">
+    {{range $l.Prices}}<dt>{{if .Operation}}{{.Operation}}{{else}}Precio{{end}}</dt><dd>{{money .Amount .Currency}}</dd>{{end}}
+    {{with $l.Expenses}}<dt>Expensas</dt><dd>{{money .Amount .Currency}}</dd>{{end}}
+    {{with $l.Features.TotalAreaM2}}<dt>Superficie total</dt><dd>{{.}} m²</dd>{{end}}
+    {{with $l.Features.Rooms}}<dt>Ambientes</dt><dd>{{.}}</dd>{{end}}
+    {{with $l.DaysOnline}}<dt>Días publicado</dt><dd>{{.}}</dd>{{end}}
+    {{with $l.Views}}<dt>Vistas</dt><dd>{{.}}</dd>{{end}}
+    <dt>Visto por última vez</dt><dd>{{date $l.ScrapedAt}}</dd>
+  </dl>
+</section>
+<section>
+  <h2>Historial de precio</h2>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th scope="col">Fecha</th><th scope="col">Qué</th><th scope="col" class="num">Monto</th></tr></thead>
+    <tbody>{{range $d.History}}<tr><td>{{date .At}}</td><td>{{if eq .Kind "expenses"}}Expensas{{else}}Precio{{end}}</td><td class="num">{{money .Amount .Currency}}</td></tr>
+    {{else}}<tr><td colspan="3" class="empty">Sin historial.</td></tr>{{end}}</tbody>
+  </table></div>
+  <p class="hint">Se arma con cada búsqueda que repetís.</p>
+</section>
+</div>
+{{if $l.Description}}<section class="section-gap"><h2>Descripción</h2><p class="prose">{{$l.Description}}</p></section>{{end}}
+{{end}}

@@ -1,0 +1,69 @@
+name: Drift de las fuentes
+
+# Verifica contra el sitio real que los parsers sigan funcionando: 2 requests
+# (un listado y una ficha), con el ritmo normal. Corre una vez por semana y
+# cada vez que un cambio en las fuentes llega a main, para confirmar que los
+# fixtures de testdata/ siguen representando lo que el sitio publica hoy.
+on:
+  schedule:
+    - cron: "17 11 * * 1" # lunes 08:17 ART
+  push:
+    branches: [main]
+    paths:
+      - "internal/sources/**"
+      - "testdata/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  doctor:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Una entrada por fuente registrada (ver `portero fuentes`).
+        source: [zonaprop]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: make build
+      - name: portero doctor
+        id: doctor
+        run: |
+          set +e
+          ./bin/portero doctor --source ${{ matrix.source }} --fetcher http --stats-out doctor.json | tee doctor.txt
+          code=${PIPESTATUS[0]}
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          case $code in
+            0) echo "Estructura OK" ;;
+            3) echo "::warning::Bloqueado por el anti-bot desde el runner; no se pudo verificar." ;;
+            4) echo "::error::Cambió la estructura de la fuente ${{ matrix.source }}."; exit 1 ;;
+            *) echo "::error::doctor falló con código $code"; exit 1 ;;
+          esac
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: doctor-${{ matrix.source }}
+          path: doctor.*
+      - name: Abrir issue
+        if: failure() && steps.doctor.outputs.code == '4'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "El chequeo semanal detectó un cambio en la estructura de la fuente ${{ matrix.source }}."
+            echo
+            echo '```'
+            cat doctor.txt
+            echo '```'
+            echo
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo
+            echo "Guía: guardar una página nueva en testdata/, ajustar el parser y agregar el caso al test."
+          } > body.md
+          gh issue create --title "Drift: cambió la estructura de ${{ matrix.source }} ($(date -u +%F))" --body-file body.md

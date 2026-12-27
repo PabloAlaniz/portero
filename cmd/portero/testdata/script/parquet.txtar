@@ -1,0 +1,10 @@
+# --format parquet escribe un archivo Parquet válido.
+exec portero search --location palermo --format parquet -o avisos.parquet
+exists avisos.parquet
+grep '^PAR1' avisos.parquet
+
+# Necesita un archivo y no admite reanudar.
+! exec portero search --location palermo --format parquet
+stderr 'parquet necesita un archivo'
+! exec portero crawl --location palermo --format parquet -o a.parquet --resume --max-pages 1
+stderr 'no admite reanudar'

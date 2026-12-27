@@ -1,0 +1,102 @@
+{{define "scripts"}}<script src="{{asset "chart.umd.min.js"}}" defer></script>
+<script src="{{asset "results.js"}}" defer></script>{{end}}
+{{define "content"}}{{$d := .Data.D}}
+<div class="page-head">
+  <div><h1>{{$d.Title}}</h1><p class="muted mono small">{{$d.Meta.Key}}</p></div>
+  <div class="actions">
+    {{if $d.Items}}<button class="btn btn-ghost" type="button" data-export="csv" hidden>Exportar CSV</button>
+    <button class="btn btn-ghost" type="button" data-export="pdf" hidden>Exportar PDF</button>{{end}}
+    <a class="btn btn-ghost" href="{{$d.SiteURL}}" rel="noopener noreferrer" target="_blank">Ver en {{sourceName $d.Source}}</a>
+    <a class="btn" href="/">Nueva búsqueda</a>
+  </div>
+</div>
+{{if not $d.Items}}
+<div class="empty-state"><h2>Esta búsqueda no tiene resultados guardados</h2>
+  <p class="muted">Puede que todavía esté corriendo o que no haya encontrado avisos.</p>
+  <p><a class="btn btn-primary" href="/">Nueva búsqueda</a></p></div>
+{{else}}
+<script type="application/json" id="dash-data">{{$d.Payload}}</script>
+<p class="print-only print-meta" id="print-summary"></p>
+<div id="dash" class="dash" data-dash>
+  <details class="filters" id="filters" hidden open>
+    <summary class="filters-toggle btn">Filtros <span class="filters-count" data-out="active"></span></summary>
+    <form class="filters-body" id="filter-form" role="search" aria-label="Filtrar avisos">
+      <div class="f f-q">
+        <label for="f-q">Buscar</label>
+        <input id="f-q" name="q" type="search" placeholder="Título, dirección o anunciante" autocomplete="off">
+      </div>
+      <fieldset class="f f-rooms">
+        <legend>Ambientes</legend>
+        <div class="chips" id="f-rooms"></div>
+      </fieldset>
+      <fieldset class="f f-range">
+        <legend>Precio <span class="muted" data-out="cur-label"></span></legend>
+        <div class="range"><input name="pmin" type="number" inputmode="numeric" min="0" placeholder="Mín" aria-label="Precio mínimo"><span aria-hidden="true">–</span><input name="pmax" type="number" inputmode="numeric" min="0" placeholder="Máx" aria-label="Precio máximo"></div>
+      </fieldset>
+      <fieldset class="f f-range">
+        <legend>Superficie m²</legend>
+        <div class="range"><input name="amin" type="number" inputmode="numeric" min="0" placeholder="Mín" aria-label="Superficie mínima"><span aria-hidden="true">–</span><input name="amax" type="number" inputmode="numeric" min="0" placeholder="Máx" aria-label="Superficie máxima"></div>
+      </fieldset>
+      <fieldset class="f f-cur">
+        <legend>Ver en</legend>
+        <div class="cur-row">
+          <div class="segmented" role="group" aria-label="Moneda de análisis">
+            <button type="button" data-cur="ARS">Pesos</button><button type="button" data-cur="USD">Dólares</button>
+          </div>
+          <label class="fx" for="f-fx"><span class="muted">1 USD =</span> <input id="f-fx" name="fx" type="number" inputmode="decimal" min="1" step="any"> <span class="muted">ARS</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="f f-toggles">
+        <legend class="sr-only">Opciones</legend>
+        <label class="check" data-rent-only><input type="checkbox" name="exp"> Sumar expensas</label>
+        <label class="check"><input type="checkbox" name="out" checked> Excluir atípicos</label>
+        <label class="check"><input type="checkbox" name="del" checked> Ocultar dados de baja</label>
+      </fieldset>
+      <p class="filters-status" aria-live="polite"><strong data-out="count"></strong> <button type="button" class="linkish" data-reset>Limpiar</button></p>
+    </form>
+  </details>
+
+  <div class="tiles dash-tiles" id="tiles" hidden></div>
+
+  <div class="tabs" role="tablist" aria-label="Secciones del tablero" id="tablist" hidden>
+    <button role="tab" type="button" id="tab-resumen" aria-controls="p-resumen" data-tab="resumen">Resumen</button>
+    <button role="tab" type="button" id="tab-ofertas" aria-controls="p-ofertas" data-tab="ofertas">Ofertas</button>
+    <button role="tab" type="button" id="tab-comparar" aria-controls="p-comparar" data-tab="comparar">Comparar</button>
+    <button role="tab" type="button" id="tab-demanda" aria-controls="p-demanda" data-tab="demanda">Mercado</button>
+    <button role="tab" type="button" id="tab-listado" aria-controls="p-listado" data-tab="listado">Listado</button>
+  </div>
+
+  <h2 class="print-only print-section">Resumen</h2>
+  <section class="tab-panel" role="tabpanel" id="p-resumen" aria-labelledby="tab-resumen" hidden></section>
+  <h2 class="print-only print-section">Ofertas</h2>
+  <section class="tab-panel" role="tabpanel" id="p-ofertas" aria-labelledby="tab-ofertas" hidden></section>
+  <h2 class="print-only print-section">Comparar</h2>
+  <section class="tab-panel" role="tabpanel" id="p-comparar" aria-labelledby="tab-comparar" hidden></section>
+  <h2 class="print-only print-section">Mercado</h2>
+  <section class="tab-panel" role="tabpanel" id="p-demanda" aria-labelledby="tab-demanda" hidden></section>
+  <h2 class="print-only print-section">Listado</h2>
+  <section class="tab-panel" role="tabpanel" id="p-listado" aria-labelledby="tab-listado">
+    <div class="table-wrap" id="fallback-table"><table class="data">
+      <thead><tr><th scope="col"><span class="sr-only">Foto</span></th><th scope="col">Aviso</th><th scope="col">Barrio</th>
+        <th scope="col" class="num">Precio</th><th scope="col" class="num">Desde que lo viste</th><th scope="col" class="num">Superficie</th>
+        <th scope="col" class="num">Amb.</th><th scope="col" class="num">Días publicado</th><th scope="col" class="num">Vistas</th></tr></thead>
+      <tbody>
+      {{range $d.Items}}
+      <tr{{if .DelistedAt}} class="row-delisted"{{end}}>
+        <td>{{if .Photo}}<img class="thumb" src="{{.Photo}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="thumb thumb-empty"></span>{{end}}</td>
+        <th scope="row"><a href="/aviso/{{.ID}}">{{if .Title}}{{.Title}}{{else}}{{.ID}}{{end}}</a><div class="muted small">{{.Address}}</div></th>
+        <td>{{.Neighborhood}}</td>
+        <td class="num">{{money .Price .Currency}}</td>
+        <td class="num">{{change .FirstPrice .Price}}</td>
+        <td class="num">{{m2 .AreaM2}}</td>
+        <td class="num">{{if .Rooms}}{{.Rooms}}{{end}}</td>
+        <td class="num">{{if .DaysOnline}}{{deref .DaysOnline}}{{end}}</td>
+        <td class="num">{{if .Views}}{{deref .Views}}{{end}}</td>
+      </tr>
+      {{end}}
+      </tbody>
+    </table></div>
+  </section>
+</div>
+{{end}}
+{{end}}

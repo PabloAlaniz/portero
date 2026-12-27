@@ -1,0 +1,5 @@
+#!/bin/sh
+# Hook de pre-commit: formato y lint. Instalar con `make hooks`.
+# Saltear puntualmente con `git commit --no-verify`.
+set -e
+make -s fmt-check lint

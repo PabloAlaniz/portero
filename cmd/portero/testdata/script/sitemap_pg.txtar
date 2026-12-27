@@ -1,0 +1,22 @@
+# serve lee el sitemap de avisos de la fuente: índice + sitemaps de avisos (el
+# de búsquedas no se pide). Necesita PORTERO_PG_TEST_DSN.
+[!postgres] skip 'sin PORTERO_PG_TEST_DSN'
+
+exec portero serve --once --workers 1 --log-level info
+stderr 'sitemap leído.*archivos=1 avisos=2 nuevos=2'
+pgq 'SELECT listing_id, lastmod FROM sitemap_postings ORDER BY listing_id'
+stdout '^zonaprop/60615045\|2026-11-04'
+stdout '^zonaprop/60615046\|2026-11-05'
+
+# Segunda pasada: nada nuevo.
+exec portero serve --once --workers 1 --log-level info
+stderr 'nuevos=0'
+pgq 'SELECT COUNT(*), SUM(new) FROM sitemap_runs'
+stdout '^2\|2$'
+
+# Sin sitemap.
+exec portero serve --once --workers 1 --sitemap-every 0 --log-level info
+! stderr 'sitemap'
+
+exitcode 1 portero serve --once --workers 1 --sitemap-every 10m
+stderr 'mínimo 1h'

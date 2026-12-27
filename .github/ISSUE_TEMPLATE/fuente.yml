@@ -1,0 +1,55 @@
+name: Proponer una fuente
+description: Sumar un portal inmobiliario o el sitio de una inmobiliaria como fuente de avisos.
+title: "Fuente nueva: <nombre del sitio>"
+labels: ["fuente"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ¡Gracias! Cada fuente es un paquete independiente (`internal/sources/<id>`) y sumarla no cambia el núcleo. Antes de escribir código, confirmemos que el sitio cumple la política del proyecto. La guía completa está en [docs/fuentes.md](../blob/main/docs/fuentes.md).
+  - type: input
+    id: id
+    attributes:
+      label: Id propuesto
+      description: El nombre del sitio en minúsculas, solo letras y dígitos (p. ej. misitio). Tiene que estar libre en `portero fuentes`.
+      placeholder: misitio
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: URL del sitio
+      description: El sitio que querés sumar.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué publica
+      description: Tipo de avisos (venta, alquiler, temporario), zonas que cubre y volumen aproximado.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: Cómo se leen los avisos
+      description: ¿Las búsquedas y las fichas están en páginas HTML públicas? ¿Los datos vienen embebidos (JSON en la página) o en el HTML? ¿Tiene sitemap de avisos?
+  - type: checkboxes
+    id: policy
+    attributes:
+      label: Política
+      options:
+        - label: Los avisos están en páginas HTML públicas; no hace falta login, cuenta ni APIs internas.
+          required: true
+        - label: Revisé `robots.txt` y la lectura que propongo lo respeta.
+          required: true
+        - label: No se van a extraer datos personales de contacto (teléfonos, WhatsApp, emails).
+          required: true
+        - label: El ritmo es el de siempre (pausas de varios segundos) y no se intenta esquivar las protecciones del sitio.
+          required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: ¿La vas a implementar vos?
+      options:
+        - label: Sí, voy a abrir el PR siguiendo docs/fuentes.md.

@@ -1,0 +1,116 @@
+{{define "content"}}{{$d := .Data}}{{$r := $d.Row}}{{$l := $d.Listing}}
+<nav class="crumbs"><a href="/" data-back>← Volver</a></nav>
+<div class="page-head">
+  <div>
+    <h1>{{$r.Title}}</h1>
+    <p class="muted">{{if $r.Address}}{{$r.Address}} · {{end}}{{if $r.Neighborhood}}{{$r.Neighborhood}} · {{end}}{{$r.PropertyType}}
+      {{if $r.DelistedAt}} · <span class="badge badge-failed">Dado de baja el {{dateptr $r.DelistedAt}}</span>{{end}}</p>
+  </div>
+  <div class="actions">
+    {{if and $.CompareOn (not $r.DelistedAt)}}<a class="btn btn-ghost" href="/comparar?aviso={{$r.ID}}">Comparar con la zona</a>{{end}}
+    <a class="btn btn-primary" href="{{$r.URL}}" target="_blank" rel="noopener noreferrer">Ver en {{sourceName $r.ID}} ↗</a>
+  </div>
+</div>
+<div class="tiles">
+  <div class="tile"><div class="tile-label">Precio</div><div class="tile-value">{{money $r.Price $r.Currency}}</div>
+    {{if $r.FirstPrice}}{{if ne $r.FirstPrice $r.Price}}<div class="tile-sub">Primer precio {{money $r.FirstPrice $r.Currency}} ({{pct $r.PriceChangePct}})</div>{{end}}{{end}}</div>
+  <div class="tile"><div class="tile-label">Precio por m²</div><div class="tile-value">{{if $r.PricePerM2}}{{money $r.PricePerM2 $r.Currency}}{{else}}–{{end}}</div>
+    <div class="tile-sub">{{if $r.AreaM2}}{{num $r.AreaM2}} m²{{end}}</div></div>
+  <div class="tile"><div class="tile-label">Ambientes · dorm. · baños</div>
+    <div class="tile-value">{{if $r.Rooms}}{{$r.Rooms}}{{else}}–{{end}} · {{if $r.Bedrooms}}{{$r.Bedrooms}}{{else}}–{{end}} · {{if $r.Bathrooms}}{{$r.Bathrooms}}{{else}}–{{end}}</div></div>
+  <div class="tile"><div class="tile-label">Expensas</div><div class="tile-value">{{if $r.Expenses}}{{money $r.Expenses $r.ExpensesCur}}{{else}}–{{end}}</div></div>
+  <div class="tile"><div class="tile-label">Vistas</div>
+    {{if $r.Views}}<div class="tile-value">{{int (deref $r.Views)}}</div>
+    <div class="tile-sub">{{with perDay $r}}{{.}} por día · {{end}}{{if $r.DaysOnline}}{{$days := deref $r.DaysOnline}}publicado hace {{$days}} {{if eq $days 1}}día{{else}}días{{end}}{{end}}{{with viewsGain $r}} · {{.}}{{end}}</div>
+    {{else}}<div class="tile-value muted">–</div><div class="tile-sub">sin medir</div>{{end}}
+  </div>
+</div>
+
+<section class="section">
+  <h2>Historial de precio</h2>
+  {{if not $d.Charts}}<p class="muted">Todavía hay un solo precio observado. El gráfico aparece cuando cambie; se revisa cada vez que se vuelve a leer el aviso.</p>{{end}}
+  {{range $d.Charts}}
+  <figure class="chart"><figcaption>{{.Title}}</figcaption><canvas data-chart="{{json .}}" role="img" aria-label="{{.Title}} a lo largo del tiempo"></canvas></figure>
+  {{end}}
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th scope="col">Fecha</th><th scope="col">Concepto</th><th scope="col" class="num">Monto</th><th scope="col" class="num">Cambio</th></tr></thead>
+    <tbody>
+    {{$prev := 0.0}}{{$prevKind := ""}}
+    {{range $d.History}}
+    <tr><td>{{datetime .At}}</td><td>{{if eq .Kind "price"}}Precio{{else}}Expensas{{end}}</td><td class="num">{{money .Amount .Currency}}</td>
+      <td class="num">{{if and (eq .Kind $prevKind) (ne $prev 0.0)}}{{$c := pctChange $prev .Amount}}<span class="{{if lt $c 0.0}}down{{else}}up{{end}}">{{pct $c}}</span>{{else}}<span class="muted">inicial</span>{{end}}</td></tr>
+    {{$prev = .Amount}}{{$prevKind = .Kind}}
+    {{end}}
+    </tbody>
+  </table></div>
+  <p class="hint">En la base desde el {{date $r.FirstSeenAt}} · visto por última vez el {{date $r.LastSeenAt}}. Solo se guarda un punto cuando el monto cambia.</p>
+</section>
+
+<section class="section" id="listas">
+  <h2>Favoritos</h2>
+  {{if $.User.ID}}
+  <div class="fav-lists">
+    {{range $d.Lists}}{{$on := index $d.Saved .ID}}
+    <form method="post" action="/favoritos/toggle?aviso={{$r.ID}}&amp;lista={{.ID}}">
+      <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+      <button class="btn btn-sm{{if $on}} btn-on{{else}} btn-ghost{{end}}" type="submit" aria-pressed="{{if $on}}true{{else}}false{{end}}">{{if $on}}★{{else}}☆{{end}} {{.Name}}</button>
+    </form>
+    {{end}}
+    <form method="post" action="/favoritos" class="inline-form">
+      <input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="aviso" value="{{$r.ID}}">
+      <label for="new-list" class="sr-only">Nueva lista</label>
+      <input id="new-list" name="name" placeholder="{{if $d.Lists}}Nueva lista…{{else}}Favoritos{{end}}" maxlength="60" required>
+      <button class="btn btn-sm" type="submit">{{if $d.Lists}}Crear y guardar{{else}}Guardar en una lista{{end}}</button>
+    </form>
+  </div>
+  {{else}}
+  <p class="muted"><a href="/login?next={{listingPath $r.ID}}">Ingresá</a> o <a href="/signup?next={{listingPath $r.ID}}">creá una cuenta</a> para guardar este aviso en tus listas y seguir su precio.</p>
+  {{end}}
+</section>
+
+<section class="section" id="vistas">
+  <h2>Vistas</h2>
+  {{if $d.Views}}
+  {{with $d.ViewsChart}}<figure class="chart"><figcaption>{{.Title}}</figcaption><canvas data-chart="{{json .}}" role="img" aria-label="Vistas acumuladas del aviso por medición"></canvas></figure>{{end}}
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th scope="col">Medición</th><th scope="col" class="num">Vistas</th><th scope="col" class="num">Sumó</th><th scope="col" class="num">Publicado hace</th></tr></thead>
+    <tbody>
+    {{$prev := -1}}
+    {{range $d.Views}}
+    <tr><td>{{datetime .At}}</td><td class="num">{{int .Views}}</td>
+      <td class="num">{{if ge $prev 0}}{{viewsDelta $prev .Views}}{{else}}<span class="muted">primera</span>{{end}}</td>
+      <td class="num">{{if .DaysOnline}}{{$days := deref .DaysOnline}}{{$days}} {{if eq $days 1}}día{{else}}días{{end}}{{else}}–{{end}}</td></tr>
+    {{$prev = .Views}}
+    {{end}}
+    </tbody>
+  </table></div>
+  <p class="hint">{{sourceName $r.ID}} muestra las vistas totales del aviso; se leen de su ficha.{{if lt (len $d.Views) 2}} Con la próxima medición se ve cuántas sumó.{{end}}</p>
+  {{else}}
+  <p class="muted">Todavía no se midieron. Las vistas se leen de la ficha en las zonas que lo tienen activado, y en todo aviso que alguien guarde en favoritos{{if not $.User.ID}} (<a href="/signup?next={{listingPath $r.ID}}">creá una cuenta</a> para seguirlo){{end}}.</p>
+  {{end}}
+</section>
+
+{{if $d.Photos}}
+<section class="section">
+  <h2>Fotos</h2>
+  <div class="gallery">{{range $d.Photos}}<img src="{{.}}" alt="" loading="lazy">{{end}}</div>
+</section>
+{{end}}
+
+<section class="section two-col">
+  <div>
+    <h2>Descripción</h2>
+    {{if $l.Description}}<p class="prose">{{$l.Description}}</p>{{else}}<p class="muted">El listado no trae la descripción completa (se suma visitando la ficha).</p>{{end}}
+  </div>
+  <div>
+    <h2>Datos</h2>
+    <dl class="facts">
+      <dt>Inmobiliaria</dt><dd>{{if $l.Publisher.Name}}{{$l.Publisher.Name}}{{else}}–{{end}}</dd>
+      <dt>Operación</dt><dd>{{range $l.Prices}}{{.Operation}} {{end}}</dd>
+      {{range $k, $v := $l.Features.Extra}}<dt>{{$k}}</dt><dd>{{$v}}</dd>{{end}}
+      {{with $d.Amenities}}<dt>Amenities</dt><dd class="amenities">{{range .}}<span class="badge{{if .FromText}} badge-auto" title="Según la descripción (no figura en la ficha){{end}}">{{.Tag}}{{if .FromText}}*{{end}}</span> {{end}}{{if $d.AmenitiesFromText}}<br><small class="muted">* según la descripción</small>{{end}}</dd>{{end}}
+      <dt>Id en {{sourceName $r.ID}}</dt><dd class="mono">{{sourceID $r.ID}}</dd>
+    </dl>
+  </div>
+</section>
+{{end}}

@@ -1,0 +1,30 @@
+# Vistas: una zona con views: true visita la ficha de cada aviso en su vuelta
+# (la ficha de la fuente falso dice usersViews = 208). Necesita Postgres.
+exec portero coverage seed --check vistas.yaml
+stdout 'crawl\+vistas'
+! exec portero coverage seed --check malo.yaml
+stderr 'views no aplica a un conteo'
+
+[!postgres] skip 'sin PORTERO_PG_TEST_DSN'
+exec portero coverage seed vistas.yaml
+exitcode 0 portero serve --once --log-level info
+stderr 'job terminado.*estado=done.*fichas=30'
+pgq 'SELECT COUNT(*), MIN(views), MAX(views) FROM listings'
+stdout '^30\|208\|208$'
+pgq 'SELECT COUNT(*) FROM listing_views'
+stdout '^30$'
+exec portero coverage list
+stdout 'crawl\+vistas'
+
+-- vistas.yaml --
+units:
+  - operation: alquiler
+    type: departamentos
+    location: rotando-vistas
+    views: true
+-- malo.yaml --
+counts:
+  - operations: [venta]
+    types: [departamentos]
+    locations: [capital-federal]
+    views: true

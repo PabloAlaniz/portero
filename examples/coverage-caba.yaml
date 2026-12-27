@@ -1,0 +1,87 @@
+# CABA completa: 48 barrios × alquiler/venta × departamentos, PH y casas
+# (288 unidades), más Retiro venta con medición de vistas.
+#
+#   portero coverage seed --verify examples/coverage-caba.yaml   # 48 pedidos: ¿existen los barrios?
+#   portero coverage seed examples/coverage-caba.yaml
+#
+# Volumen estimado con 1 worker y 4–9 s entre pedidos (según los totales de
+# Zonaprop del 06/11/2026; 30 avisos por página más la partición por precio):
+#   alquiler: ~19.500 avisos → ~1,5–2 h por vuelta
+#   venta:    ~85.500 avisos → ~6–7 h por vuelta
+# Para ir de a poco, sembrá primero un archivo solo con el bloque de alquiler.
+#
+# Los 48 barrios se verificaron contra Zonaprop el 06/11/2026 con
+# `coverage seed --verify` (ojo: Zonaprop usa la-paternal y pompeya, no
+# paternal ni nueva-pompeya).
+#
+# Las unidades no deben superponerse con otras de la misma operación y tipo
+# (p. ej. una de capital-federal): las bajas se calculan por unidad. Las de
+# conteo (`counts:` en coverage.yaml) no cuentan: no registran avisos.
+every: 7d
+
+matrix:
+  # Alquiler permanente. Los barrios se definen acá (&barrios) y la venta
+  # reutiliza la misma lista (*barrios).
+  - operations: [alquiler]
+    types: [departamentos, ph, casas]
+    locations: &barrios
+      - agronomia
+      - almagro
+      - balvanera
+      - barracas
+      - belgrano
+      - boedo
+      - caballito
+      - chacarita
+      - coghlan
+      - colegiales
+      - constitucion
+      - flores
+      - floresta
+      - la-boca
+      - la-paternal
+      - liniers
+      - mataderos
+      - monte-castro
+      - monserrat
+      - pompeya
+      - nunez
+      - palermo
+      - parque-avellaneda
+      - parque-chacabuco
+      - parque-chas
+      - parque-patricios
+      - puerto-madero
+      - recoleta
+      - retiro
+      - saavedra
+      - san-cristobal
+      - san-nicolas
+      - san-telmo
+      - velez-sarsfield
+      - versalles
+      - villa-crespo
+      - villa-del-parque
+      - villa-devoto
+      - villa-general-mitre
+      - villa-lugano
+      - villa-luro
+      - villa-ortuzar
+      - villa-pueyrredon
+      - villa-real
+      - villa-riachuelo
+      - villa-santa-rita
+      - villa-soldati
+      - villa-urquiza
+  # Venta.
+  - operations: [venta]
+    types: [departamentos, ph, casas]
+    locations: *barrios
+
+# Redefine una unidad de la matrix: Retiro venta mide además las vistas
+# (1 pedido más por aviso, ~2 h por vuelta).
+units:
+  - operation: venta
+    type: departamentos
+    location: retiro
+    views: true

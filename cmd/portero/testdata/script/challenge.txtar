@@ -1,0 +1,3 @@
+# Challenge de Cloudflare: exit 3 (bloqueado por el anti-bot).
+exitcode 3 portero search --location bloqueado --retries 1
+stderr 'error:'

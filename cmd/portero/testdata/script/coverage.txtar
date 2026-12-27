@@ -1,0 +1,98 @@
+# Plan de cobertura + serve --once contra la fuente falso (necesita Postgres).
+# La ruta "rotando-cov" cambia entre pedidos: en la 2da vuelta se va
+# 48845214, aparece 99999999 y un precio baja.
+
+# --check no necesita base.
+exec portero coverage seed --check cov.yaml
+stdout 'zonaprop-departamentos-alquiler-rotando-cov-orden-precio-ascendente +crawl +7d +http://.*/departamentos-alquiler-rotando-cov-orden-precio-ascendente.html'
+stdout '1 unidades'
+! exec portero coverage seed --check malo.yaml
+stderr 'field location2 not found'
+! exec portero coverage seed --check corto.yaml
+stderr 'every 10m0s, el mínimo es 1h'
+
+# --verify prueba una búsqueda por ubicación contra la fuente, sin base.
+exec portero coverage seed --verify barrios.yaml
+stdout 'palermo +zonaprop-departamentos-alquiler-palermo-orden-precio-ascendente +3392 +ok'
+stdout '2 ubicaciones probadas, 0 con error'
+! exec portero coverage seed --verify barrios-malos.yaml
+stdout 'inexistente .*ERROR'
+stderr 'ubicaciones inválidas o sin respuesta: inexistente'
+
+[!postgres] skip 'sin PORTERO_PG_TEST_DSN'
+
+exec portero coverage seed cov.yaml
+stdout 'unidades: 1 \(1 nuevas, 0 actualizadas\)'
+exec portero coverage seed cov.yaml
+stdout 'unidades: 1 \(0 nuevas, 1 actualizadas\)'
+
+# 1ra vuelta: la unidad está vencida desde que se creó.
+exitcode 0 portero serve --once --log-level info
+stderr 'job terminado.*estado=done.*vuelta_terminada=true completa=true bajas=0'
+exec portero coverage list
+stdout 'zonaprop-departamentos-alquiler-rotando-cov-orden-precio-ascendente +crawl +activa +7d +\d{4}-\d\d-\d\d \d\d:\d\d +30 '
+
+# Nada vencido: serve --once no hace pedidos.
+exitcode 0 portero serve --once --log-level info
+! stderr 'job tomado'
+
+# 2da vuelta pedida a mano: detecta la baja.
+exec portero coverage run zonaprop-departamentos-alquiler-rotando-cov-orden-precio-ascendente
+stdout 'job 2 encolado'
+exec portero coverage run zonaprop-departamentos-alquiler-rotando-cov-orden-precio-ascendente
+stdout 'ya tiene un job en cola'
+exitcode 0 portero serve --once --log-level info
+stderr 'job terminado.*estado=done.*bajas=1'
+pgq 'SELECT source_id FROM listings WHERE delisted_at IS NOT NULL'
+stdout '^48845214$'
+exec portero coverage jobs
+stdout '2 +zonaprop-departamentos-alquiler-rotando-cov-orden-precio-ascendente +done +1 +1 +30 +1 '
+
+# Conteos: 1 pedido por unidad, guarda el total que informa la fuente.
+exec portero coverage seed conteos.yaml
+stdout 'unidades: 2 \(2 nuevas'
+exitcode 0 portero serve --once --log-level info
+stderr 'job terminado.*unidad=conteo:zonaprop-departamentos-venta-capital-federal.*total_sitio=3392'
+pgq 'SELECT operation, location, total FROM market_counts ORDER BY operation'
+stdout '^alquiler\|capital-federal\|3392$'
+stdout '^venta\|capital-federal\|3392$'
+exec portero coverage list
+stdout 'conteo:zonaprop-departamentos-venta-capital-federal-orden-precio-ascendente +count +activa +1d +.* +3392 '
+
+# Pausar.
+exec portero coverage pause zonaprop-departamentos-alquiler-rotando-cov-orden-precio-ascendente
+exec portero coverage list
+stdout 'pausada'
+! exec portero coverage pause no-existe
+stderr 'no hay una unidad "no-existe"'
+
+-- cov.yaml --
+every: 7d
+units:
+  - operation: alquiler
+    type: departamentos
+    location: rotando-cov
+-- conteos.yaml --
+counts:
+  - operations: [venta, alquiler]
+    types: [departamentos]
+    locations: [capital-federal]
+-- barrios.yaml --
+matrix:
+  - operations: [alquiler, venta]
+    types: [departamentos]
+    locations: [palermo, belgrano]
+-- barrios-malos.yaml --
+matrix:
+  - operations: [alquiler]
+    types: [departamentos]
+    locations: [palermo, inexistente]
+-- malo.yaml --
+units:
+  - location2: palermo
+-- corto.yaml --
+every: 10m
+matrix:
+  - operations: [venta]
+    types: [departamentos]
+    locations: [palermo]
