@@ -143,6 +143,9 @@ Capacidades opcionales (se detectan solas):
 
 - `ports.SearchURLParser`: aceptar una URL de búsqueda pegada del navegador
   (`portero search --url …`).
+- `ports.BlockDetector`: reconocer la página a la que el sitio manda un
+  pedido que no quiere responder, para informarlo como bloqueo y no como
+  cambio de estructura.
 - `ports.SitemapSource`: si el sitio publica un sitemap de avisos, `serve` lo
   lee para saber qué se publicó sin paginar.
 

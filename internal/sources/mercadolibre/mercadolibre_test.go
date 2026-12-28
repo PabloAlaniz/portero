@@ -260,3 +260,26 @@ func TestParseDetail(t *testing.T) {
 		}
 	}
 }
+
+// TestBlocked: la página de verificación de cuenta es un bloqueo, no otra
+// búsqueda.
+func TestBlocked(t *testing.T) {
+	src, err := mercadolibre.New("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wall := "https://www.mercadolibre.com.ar/gz/account-verification?go=https%3A%2F%2Finmuebles.mercadolibre.com.ar%2Fdepartamentos%2Falquiler&tid=x"
+	if reason, ok := src.Blocked(wall); !ok || reason == "" {
+		t.Errorf("Blocked(%q) = %q, %v", wall, reason, ok)
+	}
+	for _, u := range []string{
+		"https://inmuebles.mercadolibre.com.ar/departamentos/alquiler/capital-federal/palermo/",
+		"https://inmueble.mercadolibre.com.ar/MLA-2293165695-_JM",
+		"https://www.otro.test/gz/account-verification",
+		"",
+	} {
+		if _, ok := src.Blocked(u); ok {
+			t.Errorf("Blocked(%q) = true", u)
+		}
+	}
+}

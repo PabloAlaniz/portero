@@ -88,6 +88,15 @@ type SearchURLParser interface {
 	ParseSearchURL(rawURL string) (domain.SearchQuery, error)
 }
 
+// BlockDetector es una capacidad opcional: reconocer, por la URL a la que
+// terminó llegando un pedido, que el sitio lo frenó (p. ej. lo mandó a una
+// página de verificación) en vez de responderlo. El caso de uso lo informa
+// como *ChallengeError y no como una redirección a otra búsqueda.
+type BlockDetector interface {
+	// Blocked devuelve el motivo y true si finalURL es una página de bloqueo.
+	Blocked(finalURL string) (reason string, ok bool)
+}
+
 // SitemapSource es una capacidad opcional: la fuente publica un sitemap de
 // avisos que el servidor lee para saber qué se publicó sin paginar.
 type SitemapSource interface {

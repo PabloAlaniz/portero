@@ -6,6 +6,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 (`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`); las notas de cada
 release en GitHub las arma goreleaser a partir de ellos.
 
+## Sin publicar
+
+### Corregido
+
+- MercadoLibre: cuando el sitio manda un pedido a su página de verificación
+  de cuenta (pasa desde IPs de datacenter), se informa como bloqueo anti-bot
+  (`doctor` sale con código 3) y no como un error genérico.
+
 ## [0.2.1] - 2026-12-28
 
 ### Agregado
