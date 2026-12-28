@@ -15,6 +15,11 @@ const (
 	OpsBackupStale OpsKind = "backup_stale"
 	// OpsBackupRecovered: volvió a haber un backup reciente.
 	OpsBackupRecovered OpsKind = "backup_recovered"
+	// OpsPageFailing: una página del servidor responde con error (o no
+	// responde) varias revisiones seguidas.
+	OpsPageFailing OpsKind = "page_failing"
+	// OpsPageRecovered: la página volvió a responder.
+	OpsPageRecovered OpsKind = "page_recovered"
 	// OpsTest: mensaje de prueba de los canales.
 	OpsTest OpsKind = "test"
 )
@@ -32,4 +37,6 @@ type OpsEvent struct {
 	// LastBackupAt: último backup encontrado (nil = ninguno).
 	LastBackupAt *time.Time `json:"last_backup_at,omitempty"`
 	MaxAge       string     `json:"max_age,omitempty"`
+	// Page: ruta de la página revisada (eventos de página).
+	Page string `json:"page,omitempty"`
 }

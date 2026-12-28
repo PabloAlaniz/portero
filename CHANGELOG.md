@@ -17,6 +17,18 @@ release en GitHub las arma goreleaser a partir de ellos.
   las demás. `--skip-completed` saltea las búsquedas cuyo checkpoint dice
   que ya se recorrieron enteras.
 
+### Agregado
+
+- `portero serve` revisa sus propias páginas (`/`, `/estadisticas`,
+  `/barrios` cada 5 minutos; `--page-check-paths`, `--page-check-every`) y
+  avisa por los canales de operación cuando una falla dos veces seguidas y
+  cuando se recupera.
+
+### Cambiado
+
+- `scripts/backup.sh` comprime con zstd en vez de gzip al máximo: el mismo
+  tamaño en una fracción del tiempo. `BACKUP_COMPRESS` lo cambia.
+
 ## [0.3.0] - 2026-12-28
 
 ### Agregado

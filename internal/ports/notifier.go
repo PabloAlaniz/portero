@@ -22,6 +22,12 @@ type OpsNotifier interface {
 	NotifyOps(ctx context.Context, e domain.OpsEvent) error
 }
 
+// PageProber pide una página del propio servidor.
+type PageProber interface {
+	// Probe devuelve el código HTTP de la respuesta; err si no la hubo.
+	Probe(ctx context.Context, path string) (status int, err error)
+}
+
 // BackupInspector dice cuándo se hizo el último backup de la base.
 type BackupInspector interface {
 	// LatestBackup devuelve la fecha del backup más reciente; ok=false si
