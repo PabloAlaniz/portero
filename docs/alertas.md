@@ -48,7 +48,8 @@ canal (lleva el token).
   nuevos (serían todos).
 - **Qué cuenta como nuevo**: por defecto las búsquedas de `watch` se ordenan
   por `publicado-descendente`, así un aviso "nuevo" es uno recién publicado y
-  no uno que entró a las primeras páginas porque bajó de precio.
+  no uno que entró a las primeras páginas porque bajó de precio. MercadoLibre
+  no ordena por fecha: en sus búsquedas poné `sort: precio-ascendente`.
 - **Bajas**: solo si la búsqueda entra entera en sus páginas (en Zonaprop, máximo
   5). Para vigilar bajas, usá búsquedas acotadas.
 

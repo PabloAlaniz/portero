@@ -2,6 +2,8 @@
 exec portero fuentes
 stdout '^zonaprop \* +Zonaprop '
 stdout 'hasta 5'
+stdout '^mercadolibre +MercadoLibre '
+stdout 'hasta 10'
 stdout 'búsqueda, ficha, --url, sitemap'
 stdout 'la fuente por defecto'
 

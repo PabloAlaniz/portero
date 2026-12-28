@@ -44,6 +44,7 @@ tiene un id corto (`zonaprop`) y el nombre del sitio.
 | ID | Nombre | Estado |
 |---|---|---|
 | `zonaprop` | Zonaprop | soportada |
+| `mercadolibre` | MercadoLibre | soportada (CABA; otras zonas con `--url`) |
 
 **¿Querés sumar otra?** Cada fuente es un paquete independiente y sumarla no
 toca el núcleo. Está todo explicado en [docs/fuentes.md](docs/fuentes.md);
@@ -52,6 +53,7 @@ empezá abriendo un issue con la plantilla «Proponer una fuente».
 ```bash
 portero fuentes                            # las fuentes disponibles
 portero search --source zonaprop --location palermo
+portero search --source mercadolibre --location palermo
 ```
 
 Sin `--source` se usa la fuente por defecto (hoy `zonaprop`), y con `--url` la
@@ -267,7 +269,7 @@ volver a intentar y no insistas contra un bloqueo.
 
 **portero** is an open-source real-estate scraper and price tracker for
 Argentina, written in Go. It reads public
-listing pages from property portals (today: Zonaprop), stores them in
+listing pages from property portals (today: Zonaprop and MercadoLibre), stores them in
 CSV/JSON/Parquet/SQLite/Postgres, keeps the price history of every listing,
 and alerts you via Telegram, Slack or webhook when something new shows up,
 gets delisted or drops in price.
