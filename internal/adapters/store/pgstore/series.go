@@ -22,7 +22,7 @@ func (d *DB) Series(ctx context.Context, f domain.ListingFilter, cur domain.Curr
 	weeks = min(max(weeks, 1), MaxSeriesWeeks)
 
 	a := &sqlArgs{}
-	cte, pOp := weeklyCTE(f, weeks, now, a)
+	cte := weeklyCTE(f, weeks, now, a)
 	pCur := a.add(string(cur))
 	priceCond := ""
 	if f.Currency == cur {
@@ -36,10 +36,11 @@ func (d *DB) Series(ctx context.Context, f domain.ListingFilter, cur domain.Curr
 
 	q := cte + `,
 	state AS (
-		SELECT w.wk, i.amount, b.area
+		SELECT w.wk, i.amount, i.area
 		FROM weeks w
-		JOIN iv i ON i.from_t < w.cut AND (i.to_t IS NULL OR i.to_t >= w.cut) AND i.currency = ` + pCur + priceCond + `
-		JOIN base b ON b.id = i.listing_id AND b.first_seen_at < w.cut AND (b.delisted_at IS NULL OR b.delisted_at >= w.cut)
+		JOIN iv i ON i.from_t < w.cut AND (i.to_t IS NULL OR i.to_t >= w.cut) AND i.currency = ` + pCur + `
+		 AND ` + realPrice("i.amount", "i.currency") + ` IS NOT NULL` + priceCond + `
+		 AND i.first_seen_at < w.cut AND (i.delisted_at IS NULL OR i.delisted_at >= w.cut)
 	),
 	agg AS (
 		SELECT wk, COUNT(*) AS n,
@@ -62,9 +63,8 @@ func (d *DB) Series(ctx context.Context, f domain.ListingFilter, cur domain.Curr
 	),
 	drops AS (
 		SELECT w.wk, COUNT(*) AS n FROM weeks w
-		JOIN price_changes c ON c.observed_at >= w.wk AND c.observed_at < w.wk + interval '1 week'
-		 AND c.kind = 'price' AND c.operation = ` + pOp + ` AND c.currency = ` + pCur + ` AND c.amount < c.previous_amount
-		JOIN base b ON b.id = c.listing_id
+		JOIN iv i ON i.from_t >= w.wk AND i.from_t < w.wk + interval '1 week'
+		 AND i.currency = ` + pCur + ` AND i.amount < i.prev_amount
 		GROUP BY w.wk
 	)
 	SELECT w.wk, COALESCE(agg.n, 0), COALESCE(agg.p25, 0), COALESCE(agg.p50, 0), COALESCE(agg.p75, 0), COALESCE(agg.m2, 0),
@@ -94,10 +94,15 @@ func (d *DB) Series(ctx context.Context, f domain.ListingFilter, cur domain.Curr
 //
 //	weeks(wk, cut)   lunes de cada semana y su cierre (o ahora)
 //	base(...)        avisos del filtro (atributos actuales, con bajas)
-//	iv(...)          tramos de vigencia de cada precio de la operación
+//	iv(...)          tramos de vigencia de cada precio de la operación, con
+//	                 el precio anterior en la misma moneda y los datos del
+//	                 aviso (alta, baja, superficie)
 //
-// Devuelve el SQL (empieza con WITH) y el parámetro de la operación.
-func weeklyCTE(f domain.ListingFilter, weeks int, now time.Time, a *sqlArgs) (string, string) {
+// Cada tramo lleva consigo los datos de su aviso para que cruzarlo con las
+// semanas no necesite volver a unirlo con base: esa unión, sin índice sobre
+// una CTE, puede terminar en un plan cuadrático. Devuelve el SQL (empieza
+// con WITH).
+func weeklyCTE(f domain.ListingFilter, weeks int, now time.Time, a *sqlArgs) string {
 	weeks = min(max(weeks, 1), MaxSeriesWeeks)
 	// Los atributos del filtro (barrio, tipo, ambientes, m²) son los actuales;
 	// el rango de precio lo aplica quien llama sobre el precio vigente; la
@@ -119,24 +124,25 @@ func weeklyCTE(f domain.ListingFilter, weeks int, now time.Time, a *sqlArgs) (st
 	),
 	iv AS (
 		SELECT h.listing_id, h.amount, h.currency, h.observed_at AS from_t,
-		       lead(h.observed_at) OVER (PARTITION BY h.listing_id ORDER BY h.observed_at, h.id) AS to_t
+		       lead(h.observed_at) OVER (PARTITION BY h.listing_id ORDER BY h.observed_at, h.id) AS to_t,
+		       lag(h.amount) OVER (PARTITION BY h.listing_id, h.currency ORDER BY h.id) AS prev_amount,
+		       b.first_seen_at, b.delisted_at, b.area
 		FROM price_history h JOIN base b ON b.id = h.listing_id
 		WHERE h.kind = 'price' AND h.operation = ` + pOp + `
-	)`, pOp
+	)`
 }
 
 // CurrencyShare implementa ports.ListingQuery.
 func (d *DB) CurrencyShare(ctx context.Context, f domain.ListingFilter, weeks int, now time.Time) ([]domain.CurrencySharePoint, error) {
 	a := &sqlArgs{}
-	cte, _ := weeklyCTE(f, weeks, now, a)
+	cte := weeklyCTE(f, weeks, now, a)
 	rows, err := d.pool.Query(ctx, cte+`
 	SELECT w.wk,
 		COUNT(*) FILTER (WHERE i.currency = 'ARS'),
 		COUNT(*) FILTER (WHERE i.currency = 'USD')
 	FROM weeks w
 	LEFT JOIN iv i ON i.from_t < w.cut AND (i.to_t IS NULL OR i.to_t >= w.cut)
-	 AND EXISTS (SELECT 1 FROM base b WHERE b.id = i.listing_id AND b.first_seen_at < w.cut
-	             AND (b.delisted_at IS NULL OR b.delisted_at >= w.cut))
+	 AND i.first_seen_at < w.cut AND (i.delisted_at IS NULL OR i.delisted_at >= w.cut)
 	GROUP BY w.wk ORDER BY w.wk`, a.args...)
 	if err != nil {
 		return nil, err
