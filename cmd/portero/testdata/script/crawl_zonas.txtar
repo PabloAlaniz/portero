@@ -1,0 +1,29 @@
+# Varias ubicaciones: una corrida y un archivo por zona.
+exec portero crawl --log-level info --location rotando-a,rotando-b --resume -o 'datos-{location}.jsonl' --stats-out 'resumen-{location}.json'
+exists datos-rotando-a.jsonl
+exists datos-rotando-b.jsonl
+exists resumen-rotando-a.json
+grep '"completed": true' resumen-rotando-b.json
+stderr 'zonas terminadas.*recorridas=2 salteadas=0 fallidas=0'
+
+# Con --skip-completed no se vuelve a pedir lo que ya se recorrió entero; la
+# zona nueva sí.
+exec portero crawl --log-level info --location rotando-a,rotando-b,rotando-c --resume --skip-completed -o 'datos-{location}.jsonl'
+stderr 'recorridas=1 salteadas=2 fallidas=0'
+exists datos-rotando-c.jsonl
+
+# Una zona bloqueada no corta la cola: las demás se recorren y el comando
+# termina con el código del bloqueo.
+exitcode 3 portero crawl --log-level info --location bloqueado,rotando-d --retries 1 --zone-retries 0 -o 'datos-{location}.jsonl'
+exists datos-rotando-d.jsonl
+stderr 'recorridas=1 salteadas=0 fallidas=1'
+
+# Sin {location} las zonas se pisarían el archivo: se rechaza antes de pedir nada.
+! exec portero crawl --location rotando-a,rotando-b -o datos.jsonl
+stderr 'necesita \{location\}'
+! exec portero crawl --location rotando-a,rotando-b --resume --resume-key una
+stderr 'cada zona usa el suyo'
+
+# A stdout las zonas van una detrás de la otra.
+exec portero crawl --location rotando-e,rotando-f
+stdout '"id":"48845214"'

@@ -23,6 +23,13 @@ portero search --location palermo --details 5
 # guarda checkpoint; si se corta, se vuelve a correr igual y sigue donde quedó
 portero crawl --operation alquiler --type departamentos --location palermo --resume -o palermo.jsonl
 
+# Varias zonas en una sola corrida: una después de la otra, cada una con su
+# checkpoint, su aporte y su archivo ({location}). Si una falla se reintenta
+# después de una espera (--zone-retries, --zone-retry-wait) y la cola sigue
+# con las demás; al volver a correrlo, --skip-completed saltea las ya hechas
+portero crawl --operation venta --type inmuebles --location palermo,belgrano,nunez \
+  --resume --skip-completed -o 'datos/{location}.jsonl'
+
 # Ficha individual (id o URL)
 portero detail 48845214 --format json
 

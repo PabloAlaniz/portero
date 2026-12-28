@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -66,52 +67,28 @@ func newSearchCmd(g *globalFlags) *cobra.Command {
 func newCrawlCmd(g *globalFlags) *cobra.Command {
 	var q queryFlags
 	var in usecase.CrawlInput
-	var resume bool
-	var resumeKey string
+	var z zoneFlags
 	cmd := &cobra.Command{
 		Use:   "crawl",
 		Short: "Recorre una búsqueda completa (paginación, partición por precio, dedup, checkpoint)",
+		Long: `Recorre una búsqueda completa. Con varias ubicaciones separadas por coma
+(--location palermo,belgrano,nunez) recorre una zona después de la otra: cada
+una es una corrida aparte, con su propio checkpoint y su propio aporte. En ese
+caso -o y --stats-out llevan {location} para escribir un archivo por zona.
+Una zona que falla se reintenta después de una espera y, si sigue fallando,
+la cola continúa con las demás y el comando termina con error.`,
 		Example: `  portero crawl --operation venta --type casas --location nordelta --resume --format jsonl -o casas.jsonl
-  portero crawl --location palermo --max-pages-per-search 5 --max-pages 40 --resume`,
+  portero crawl --location palermo --max-pages-per-search 5 --max-pages 40 --resume
+  portero crawl --location palermo,belgrano,nunez --resume --skip-completed -o 'datos/{location}.jsonl'`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			cat, err := g.catalog()
-			if err != nil {
-				return err
-			}
-			sq, err := q.build(cat)
-			if err != nil {
-				return err
-			}
-			in.Query = sq
-			a, err := app.New(g.cfg, nil)
-			if err != nil {
-				return err
-			}
-			defer a.Close()
-			cr := g.startRun("crawl", a)
-			var store ports.CheckpointStore
-			if resume {
-				if store, err = a.Checkpoints(); err != nil {
+			locations := splitLocations(q.location)
+			if len(locations) <= 1 || q.url != "" {
+				if err := crawlOne(cmd.Context(), g, q, in, z); !errors.Is(err, errSkipped) {
 					return err
 				}
-				in.ResumeKey = resumeKey
-				if in.ResumeKey == "" {
-					in.ResumeKey = defaultResumeKey(cat, sq)
-				}
-				a.Logger.Info("checkpoint", "dir", a.Config.CheckpointDir, "clave", in.ResumeKey)
+				return nil
 			}
-			out, err := a.Exporter(sq.Source, sq.Operation, resume)
-			if err != nil {
-				return err
-			}
-			track, err := startTracking(cmd.Context(), a, out, sq)
-			if err != nil {
-				return errors.Join(err, out.Close())
-			}
-			stats, runErr := usecase.NewCrawl(a.Deps, out, store).Execute(cmd.Context(), in)
-			// Completa: sin cortes ni sub-búsquedas truncadas.
-			trackErr := track(runErr == nil && stats.Completed && stats.Truncated == 0)
-			return cr.finish(stats, finishCrawl(a, stats, runErr, errors.Join(trackErr, out.Close())))
+			return crawlZones(cmd.Context(), g, q, in, z, locations)
 		},
 	}
 	q.bind(cmd)
@@ -123,8 +100,11 @@ func newCrawlCmd(g *globalFlags) *cobra.Command {
 	f.IntVar(&in.MaxListings, "max-listings", 0, "tope de avisos nuevos en esta corrida (0 = sin tope)")
 	f.IntVar(&in.Details, "details", 0, "fichas a visitar para completar datos")
 	f.IntVar(&in.MaxConsecutiveChallenges, "max-challenges", 2, "cortar tras N páginas seguidas bloqueadas por el anti-bot")
-	f.BoolVar(&resume, "resume", false, "guardar checkpoint y reanudar desde donde quedó")
-	f.StringVar(&resumeKey, "resume-key", "", "nombre del checkpoint (default: derivado de la búsqueda)")
+	f.BoolVar(&z.resume, "resume", false, "guardar checkpoint y reanudar desde donde quedó")
+	f.StringVar(&z.resumeKey, "resume-key", "", "nombre del checkpoint (default: derivado de la búsqueda)")
+	f.BoolVar(&z.skipCompleted, "skip-completed", false, "con --resume: saltear la búsqueda si su checkpoint dice que ya se recorrió entera")
+	f.IntVar(&z.retries, "zone-retries", 1, "con varias ubicaciones: reintentos de una zona que falla antes de seguir con la próxima")
+	f.DurationVar(&z.retryWait, "zone-retry-wait", 30*time.Minute, "con varias ubicaciones: espera antes de reintentar una zona")
 	return cmd
 }
 

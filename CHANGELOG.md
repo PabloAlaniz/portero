@@ -6,6 +6,17 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 (`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`); las notas de cada
 release en GitHub las arma goreleaser a partir de ellos.
 
+## Sin publicar
+
+### Agregado
+
+- `portero crawl --location palermo,belgrano,nunez`: recorre varias zonas
+  en una sola corrida, cada una con su checkpoint, su aporte y su archivo
+  (`-o 'datos/{location}.jsonl'`). Una zona que falla se reintenta después
+  de una espera (`--zone-retries`, `--zone-retry-wait`) y la cola sigue con
+  las demás. `--skip-completed` saltea las búsquedas cuyo checkpoint dice
+  que ya se recorrieron enteras.
+
 ## [0.3.0] - 2026-12-28
 
 ### Agregado
