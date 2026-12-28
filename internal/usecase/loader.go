@@ -63,6 +63,11 @@ func (l pageLoader) fetch(ctx context.Context, src ports.Source, rawURL, referer
 	if err != nil {
 		return nil, err
 	}
+	if bd, ok := src.(ports.BlockDetector); ok && resp.FinalURL != rawURL {
+		if reason, blocked := bd.Blocked(resp.FinalURL); blocked {
+			return nil, &ports.ChallengeError{URL: rawURL, StatusCode: resp.StatusCode, Provider: string(src.Info().ID), Reason: reason}
+		}
+	}
 	if redirected(src, rawURL, resp.FinalURL) {
 		return nil, fmt.Errorf("%w: pedí %s y obtuve %s", ErrRedirected, rawURL, resp.FinalURL)
 	}

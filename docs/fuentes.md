@@ -16,8 +16,13 @@ funcionan igual con cualquiera.
 
 ### MercadoLibre
 
-- **Ubicaciones**: `capital-federal` y sus barrios (`palermo`, `villa-urquiza`…).
-  Para otra zona, armá la búsqueda en el sitio y pegá la URL con `--url`.
+- **Ubicaciones**: las zonas del sitio (`capital-federal`, `gba-norte`,
+  `cordoba`, `santa-fe`…) y sus ciudades (`tigre`, `villa-carlos-paz`,
+  `rosario`…); en Capital Federal, los barrios (`palermo`, `villa-urquiza`…).
+  Si un nombre está en más de una zona gana el barrio de Capital Federal
+  (`belgrano`); si no, la búsqueda se rechaza y hay que pegar la URL con
+  `--url` (`la-plata` está en GBA Sur y en el interior). Lo mismo para un
+  barrio de otra ciudad.
 - **Filtros**: tipo (departamentos, casas, ph, terrenos, oficinas), operación,
   ambientes y dormitorios (un valor exacto o «N o más») y precio. Los demás
   filtros, también con `--url`.
@@ -143,6 +148,9 @@ Capacidades opcionales (se detectan solas):
 
 - `ports.SearchURLParser`: aceptar una URL de búsqueda pegada del navegador
   (`portero search --url …`).
+- `ports.BlockDetector`: reconocer la página a la que el sitio manda un
+  pedido que no quiere responder, para informarlo como bloqueo y no como
+  cambio de estructura.
 - `ports.SitemapSource`: si el sitio publica un sitemap de avisos, `serve` lo
   lee para saber qué se publicó sin paginar.
 

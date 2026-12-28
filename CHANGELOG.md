@@ -6,6 +6,23 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 (`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`); las notas de cada
 release en GitHub las arma goreleaser a partir de ellos.
 
+## Sin publicar
+
+### Agregado
+
+- MercadoLibre: búsquedas por ubicación en todo el país (zonas y ciudades:
+  `--location tigre`, `cordoba`, `villa-carlos-paz`…), no solo en Capital
+  Federal.
+- MercadoLibre: si la página llega sin sus datos embebidos, el listado se lee
+  de las tarjetas (tercera capa de respaldo de la librería).
+
+### Corregido
+
+- MercadoLibre: cuando el sitio manda un pedido a una página de verificación
+  (inicio de sesión desde IPs de datacenter, o captcha después de muchos
+  pedidos seguidos), se informa como bloqueo anti-bot (`doctor` sale con
+  código 3) y no como un error genérico.
+
 ## [0.2.2] - 2026-12-28
 
 ### Corregido
