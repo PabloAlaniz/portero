@@ -15,9 +15,15 @@ release en GitHub las arma goreleaser a partir de ellos.
   Federal.
 - MercadoLibre: si la página llega sin sus datos embebidos, el listado se lee
   de las tarjetas (tercera capa de respaldo de la librería).
+- La CLI avisa al terminar `search`, `crawl`, `detail` y `doctor` si hay una
+  versión publicada más nueva que la instalada. Consulta a lo sumo una vez
+  por día y se apaga con `PORTERO_NO_UPDATE_CHECK=1`.
 
 ### Corregido
 
+- Zonaprop: `--location paternal`, `boca` y `nueva-pompeya` no devolvían
+  avisos; ahora se traducen al nombre que usa el sitio (`la-paternal`,
+  `la-boca`, `pompeya`).
 - MercadoLibre: cuando el sitio manda un pedido a una página de verificación
   (inicio de sesión desde IPs de datacenter, o captcha después de muchos
   pedidos seguidos), se informa como bloqueo anti-bot (`doctor` sale con

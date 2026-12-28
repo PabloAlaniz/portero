@@ -23,6 +23,23 @@ func New(base string) *Builder {
 	return &Builder{Base: strings.TrimSuffix(base, "/")}
 }
 
+// locationAliases lleva los nombres habituales de un barrio al slug que usa
+// el sitio. Con el nombre de la izquierda la búsqueda existe pero no
+// devuelve ningún aviso, sin error que lo delate.
+var locationAliases = map[string]string{
+	"paternal":      "la-paternal",
+	"boca":          "la-boca",
+	"nueva-pompeya": "pompeya",
+}
+
+// locationSlug devuelve el slug del sitio para una ubicación.
+func locationSlug(location string) string {
+	if slug, ok := locationAliases[location]; ok {
+		return slug
+	}
+	return location
+}
+
 // SearchURL arma la URL de la página `page` (1-based) de la búsqueda.
 func (b *Builder) SearchURL(q domain.SearchQuery, page int) (string, error) {
 	if err := q.Validate(); err != nil {
@@ -48,7 +65,7 @@ func (b *Builder) SearchURL(q domain.SearchQuery, page int) (string, error) {
 			return "", fmt.Errorf("%w: ubicación %q confundible con un número de página", domain.ErrInvalidQuery, q.Location)
 		}
 		if q.Location != "" {
-			parts = append(parts, q.Location)
+			parts = append(parts, locationSlug(q.Location))
 		}
 		parts = append(parts, filterSegments(q)...)
 		if q.Price != nil {
