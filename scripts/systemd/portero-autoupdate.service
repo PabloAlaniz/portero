@@ -1,0 +1,10 @@
+# Copiar a /etc/systemd/system/ y cambiar User y la ruta. Ver docs/servidor.md.
+[Unit]
+Description=Actualiza portero al último release
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=portero
+ExecStart=/home/portero/portero/autoupdate.sh

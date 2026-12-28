@@ -1,0 +1,72 @@
+{{define "head"}}<link rel="canonical" href="{{.Data.Canonical}}">
+<script type="application/ld+json">{{.Data.LD}}</script>{{end}}
+{{define "description"}}{{.Data.Description}}{{end}}
+{{define "rooms-tiles"}}
+<div class="tiles">
+  {{range $i, $g := .}}
+  <div class="tile">
+    <div class="tile-label"><span class="swatch swatch-s{{add $i 1}}" aria-hidden="true"></span>{{$g.Label}}</div>
+    {{if $g.Has}}
+    <div class="tile-value">{{money $g.Stats.PriceP50 $g.Stats.Currency}}</div>
+    <div class="tile-sub">{{if $g.Stats.M2Count}}{{num $g.Stats.M2P50}} {{$g.Stats.Currency}}/m² · {{end}}{{int $g.Stats.Count}} avisos</div>
+    {{else}}<div class="tile-value muted">–</div><div class="tile-sub">sin avisos</div>{{end}}
+  </div>
+  {{end}}
+</div>
+{{end}}
+{{define "content"}}{{$d := .Data}}{{$p := $d.Place}}
+<nav class="crumbs" aria-label="Migas"><a href="/barrios">Barrios</a> › <a href="{{$p.City.Path}}">{{$p.City.Label}}</a> › {{$p.Name}}</nav>
+<div class="page-head">
+  <div><h1>Precios en {{$p.Name}}, {{$p.City.Label}}</h1>
+  <p class="muted">{{with index $d.Rent 1}}{{if .Has}}Un departamento de 2 ambientes en {{$p.Name}} se publica en alquiler a una mediana de <strong>{{money .Stats.PriceP50 .Stats.Currency}}</strong> por mes. {{end}}{{end}}{{if $d.HasM2}}En venta, el metro cuadrado está en <strong>{{$d.SaleCur}} {{num $d.SaleM2.M2P50}}</strong> (mediana de {{int $d.SaleM2.M2Count}} avisos con superficie). {{end}}Basado en {{int $p.Active}} avisos activos{{if not $d.Updated.IsZero}}, último dato del {{date $d.Updated}}{{end}}.</p></div>
+  <div class="actions"><a class="btn" href="{{$d.SearchURL}}">Ver avisos en {{$p.Name}}</a></div>
+</div>
+
+{{if not $p.Indexable}}
+<p class="muted evolution-empty">Hay pocos avisos de {{$p.Name}} todavía ({{$p.Active}}; las estadísticas se vuelven confiables desde {{$d.Min}}). Para sumar los de esta zona: <code>portero search --location {{$p.Slug}}</code>.</p>
+{{end}}
+
+<section class="stats-section" aria-labelledby="b-rent">
+  <div class="table-head"><div><h2 id="b-rent">Alquiler de departamentos en {{$p.Name}}</h2>
+    <p class="muted small">Alquiler permanente, mediana del precio publicado en {{$d.RentCur}} (los publicados en otra moneda no entran).</p></div></div>
+  {{if $d.HasRent}}{{template "rooms-tiles" $d.Rent}}{{else}}<p class="muted evolution-empty">Todavía no hay alquileres de departamentos en {{$p.Name}} en la base. Se suman con las búsquedas de alquiler de la zona (<code>portero search --location {{$p.Slug}} --operation alquiler</code>).</p>{{end}}
+  {{with $d.RentChart}}
+  <figure class="chart"><figcaption>Alquiler en {{$p.Name}}: mediana semanal por ambientes</figcaption><canvas data-chart="{{json .}}" role="img" aria-label="Precio mediano semanal de alquiler en {{$p.Name}} por cantidad de ambientes"></canvas></figure>
+  {{end}}
+  {{if $d.HasUSD}}<p class="hint">El {{pctPlain $d.USDPct}} de los alquileres de departamentos de {{$p.Name}} se publica en dólares ({{int $d.USDBase}} avisos).</p>{{end}}
+</section>
+
+<section class="stats-section" aria-labelledby="b-sale">
+  <div class="table-head"><div><h2 id="b-sale">Venta de departamentos en {{$p.Name}}</h2>
+    <p class="muted small">Mediana del precio publicado en {{$d.SaleCur}}{{if $d.HasM2}}; el m² entre {{$d.SaleCur}} {{num $d.SaleM2.M2P25}} y {{num $d.SaleM2.M2P75}} para la mitad de los avisos{{end}}.</p></div></div>
+  {{if $d.HasSale}}{{template "rooms-tiles" $d.Sale}}{{else}}<p class="muted evolution-empty">Todavía no hay departamentos en venta en {{$p.Name}} en la base.</p>{{end}}
+  {{with $d.SaleChart}}
+  <figure class="chart"><figcaption>Venta en {{$p.Name}}: mediana semanal por ambientes</figcaption><canvas data-chart="{{json .}}" role="img" aria-label="Precio mediano semanal de venta en {{$p.Name}} por cantidad de ambientes"></canvas></figure>
+  {{end}}
+</section>
+
+{{if $d.TopViewed}}
+<section class="stats-section" aria-labelledby="b-views">
+  <div class="table-head"><div><h2 id="b-views">Los alquileres más vistos de {{$p.Name}}</h2>
+    <p class="muted small">Los que más vistas por día sumaron entre sus dos últimas mediciones.</p></div></div>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th scope="col">Aviso</th><th scope="col" class="num">Precio</th><th scope="col" class="num">Vistas</th></tr></thead>
+    <tbody>
+    {{range $d.TopViewed}}
+    <tr><td class="cell-title"><span><a href="{{listingPath .ID}}" rel="nofollow">{{truncate .Title 70}}</a><span class="muted small">{{.Address}}</span></span></td>
+      <td class="num">{{money .Price .Currency}}</td>{{template "views-cells" .}}</tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</section>
+{{end}}
+
+{{if $d.Related}}
+<section class="stats-section" aria-labelledby="b-related">
+  <h2 id="b-related">Otros barrios de {{$p.City.Label}}</h2>
+  <p class="chips">{{range $d.Related}}<a class="chip" href="{{.Path}}">{{.Name}} <span class="muted">{{int .Active}}</span></a>{{end}}
+    <a class="chip" href="{{$p.City.Path}}">Todos</a></p>
+</section>
+{{end}}
+<p class="hint">Precios de publicación, no de cierre. Los datos se acumulan desde que portero empezó a registrarlos.</p>
+{{end}}

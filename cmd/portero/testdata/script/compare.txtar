@@ -1,0 +1,54 @@
+# portero compare: un aviso frente a los similares de su zona (necesita Postgres).
+! exec portero compare 48845214 --format xml
+stderr 'formato desconocido'
+! exec portero compare 48845214 --radius 50m
+stderr 'el radio va de'
+! exec portero compare 48845214 --save
+stderr '--save necesita --user'
+
+[!postgres] skip 'sin PORTERO_PG_TEST_DSN'
+
+# La zona: una vuelta de Palermo (30 avisos con mapa).
+exitcode 0 portero search --location rotando-cmp --format postgres
+
+# Sin filtros de ambientes ni superficie, en 5 km: el resto de Palermo.
+exec portero compare 48845214 --radius 5km --rooms-delta -1 --area-tol 0
+stdout 'Competencia: 5,0 km · mismo tipo · [0-9]+ activos en ARS'
+stdout 'Precio por m² +ARS 27.500'
+stdout 'Conclusiones:'
+stdout 'percentil [0-9]+ del grupo'
+stdout 'en otra moneda'
+stdout '^zonaprop/60362542 +70 m +ARS 1.050.000'
+! stderr 'error'
+
+exec portero compare 48845214 --radius 5km --rooms-delta -1 --area-tol 0 --format csv
+stdout '^rol,id,titulo,'
+stdout '^aviso,zonaprop/48845214,'
+stdout '^competidor,'
+
+exec portero compare 48845214 --radius 5km --rooms-delta -1 --area-tol 0 --format json --no-fetch
+stdout '"insights"'
+
+# Un aviso de un sitio que no es de ninguna fuente.
+! exec portero compare https://www.portal.test/propiedades/clasificado/inexistente-61111111.html
+stderr 'ninguna fuente reconoce'
+
+# Guardada: queda para el usuario y pide las fichas del grupo.
+stdin pass.txt
+exec portero user add ana@x.com --password-stdin
+! exec portero compare 48845214 --save --user nadie@x.com
+stderr 'no existe el usuario'
+exec portero compare 48845214 --radius 5km --rooms-delta -1 --area-tol 0 --save --user ana@x.com
+stderr 'comparación 1 guardada: [1-9][0-9]* competidores, [1-9][0-9]* fichas pedidas'
+pgq 'SELECT COUNT(*) FROM comparisons'
+stdout '^1$'
+pgq 'SELECT COUNT(*) > 0 FROM detail_requests WHERE status = ''queued'''
+stdout '^true$'
+
+# serve --once lee las fichas pedidas cuando no hay jobs de cobertura.
+exitcode 0 portero serve --once --addr ''
+pgq 'SELECT COUNT(*) FROM detail_requests WHERE status IN (''queued'', ''running'')'
+stdout '^0$'
+
+-- pass.txt --
+una-clave-bien-larga

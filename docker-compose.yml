@@ -1,0 +1,88 @@
+# Servidor completo: Postgres, portero serve (web + scheduler + 1 worker) y
+# backup diario. Configuración en .env (ver .env.example).
+#
+#   cp .env.example .env && $EDITOR .env
+#   docker compose up -d --build
+#   docker compose exec app portero coverage seed /examples/coverage.yaml
+#   docker compose exec -it app portero user add vos@ejemplo.com --admin
+#   docker compose exec app portero alert test        # ¿llegan los avisos?
+#   open http://localhost:${PORTERO_PORT:-8080}
+#
+# Desarrollo con recarga: `docker compose watch` recompila y reinicia la app
+# cada vez que cambia el código Go, los templates o los estáticos (van
+# embebidos en el binario). Los tests y la documentación no la reinician.
+#
+# Backups: ./backups (7 diarios + 4 semanales). Probar uno:
+#   docker compose exec backup /scripts/restore.sh --check /backups/<archivo>.dump
+#
+# Para exponerla a internet poné un reverse proxy con TLS adelante (la cookie
+# de sesión lleva Secure con X-Forwarded-Proto: https) y agregá --trust-proxy.
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: portero
+      POSTGRES_PASSWORD: ${PORTERO_DB_PASSWORD:?definí PORTERO_DB_PASSWORD en .env}
+      POSTGRES_DB: portero
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portero"]
+      interval: 5s
+      retries: 10
+
+  app:
+    # Sin PORTERO_IMAGE se compila acá (--build). Con PORTERO_IMAGE se usa una
+    # imagen publicada (ghcr.io/pabloalaniz/portero:<versión>, ver
+    # scripts/autoupdate.sh): `docker compose pull app && docker compose up -d --no-build`.
+    image: ${PORTERO_IMAGE:-portero-app}
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORTERO_DATABASE_URL: postgres://portero:${PORTERO_DB_PASSWORD}@db:5432/portero?sslmode=disable
+      PORTERO_ALERT_TELEGRAM_TOKEN: ${PORTERO_ALERT_TELEGRAM_TOKEN:-}
+      PORTERO_ALERT_TELEGRAM_CHAT: ${PORTERO_ALERT_TELEGRAM_CHAT:-}
+    command: ["serve", "--addr", ":8080", "--workers", "1", "--backup-dir", "/backups"]
+    ports:
+      - "127.0.0.1:${PORTERO_PORT:-8080}:8080"
+    volumes:
+      - ./examples:/examples:ro
+      - ./backups:/backups:ro
+    develop:
+      watch:
+        - action: rebuild
+          path: ./cmd
+          ignore: ["**/*_test.go", "**/testdata/"]
+        - action: rebuild
+          path: ./internal
+          ignore: ["**/*_test.go", "**/testdata/", "testutil/"]
+        - action: rebuild
+          path: ./go.mod
+        - action: rebuild
+          path: ./go.sum
+
+  backup:
+    image: postgres:17
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: portero
+      PGPASSWORD: ${PORTERO_DB_PASSWORD}
+      PGDATABASE: portero
+      BACKUP_DIR: /backups
+    volumes:
+      - ./backups:/backups
+      - ./scripts:/scripts:ro
+    # Un backup al arrancar y después cada 24 h. Si falla, `serve` avisa
+    # cuando el último backup pasa de --backup-max-age (26 h).
+    entrypoint: ["sh", "-c", "while true; do /scripts/backup.sh || echo 'backup FALLÓ'; sleep 86400; done"]
+
+volumes:
+  pgdata:

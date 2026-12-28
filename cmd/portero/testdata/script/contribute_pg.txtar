@@ -1,0 +1,43 @@
+# Aportes de punta a punta: dos personas buscan Retiro en su computadora y
+# la web compartida junta lo que vieron (necesita PORTERO_PG_TEST_DSN).
+[!postgres] skip 'sin PORTERO_PG_TEST_DSN'
+contribserver
+
+# Aportante A: sin login; la primera búsqueda aporta y pide la clave sola
+# a la web compartida (la constante, acá pisada por el entorno).
+env PORTERO_CONTRIBUTE_SERVER=$CONTRIB_SERVER
+env PORTERO_SHARE=1
+exec portero search --location retiro -o a.jsonl
+exists contribute.json
+exists a.jsonl
+exec portero contribute status
+stdout 'pendientes: 0'
+stdout 'aportes:    1 \(1 aceptados\)'
+
+# Aportante B: pidió la clave antes; también aporta sin pasar nada.
+env PORTERO_CONTRIBUTE_CONFIG=$WORK/b.json
+exec portero contribute login
+stdout 'clave de aportante para .* guardada'
+exec portero search --location retiro -o b.jsonl
+
+# El servidor verificó los dos aportes contra el HTML re-parseado.
+pgq 'SELECT contributor_id, status, command, listings, checked > 0, mismatched FROM contributions ORDER BY id'
+cmp stdout contributions.txt
+
+# Cada aviso suma de cuántos aportantes vino.
+pgq 'SELECT COUNT(DISTINCT c.contributor_id) FROM run_listings rl JOIN runs r ON r.id=rl.run_id JOIN contributions c ON c.id=r.contribution_id WHERE rl.listing_id=''zonaprop/48845214'''
+stdout '^2$'
+
+# Los aportes no marcan bajas todavía.
+pgq 'SELECT COUNT(*) FROM listings WHERE delisted_at IS NOT NULL'
+stdout '^0$'
+
+# Con contribute off, B deja de aportar.
+exec portero contribute off
+exec portero search --location retiro -o c.jsonl
+pgq 'SELECT COUNT(*) FROM contributions'
+stdout '^2$'
+
+-- contributions.txt --
+1|accepted|search|30|true|0
+2|accepted|search|30|true|0

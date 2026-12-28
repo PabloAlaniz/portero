@@ -1,0 +1,9 @@
+exitcode 0 portero fetchers
+stdout '^browser '
+stdout '^plain '
+
+exitcode 0 portero version
+stdout '^portero '
+
+exitcode 0 portero --help
+stdout 'search'

@@ -1,0 +1,47 @@
+# Conteos diarios del Gran Buenos Aires: en vez de recorrer cada búsqueda se
+# lee el total de avisos de su primera página (1 pedido por combinación,
+# 96 por día). Quedan como serie diaria por partido (market_counts) y dicen
+# cuánto hay en Zonaprop; /estadisticas por ahora muestra solo CABA. El
+# detalle de cada zona lo traen los aportes de la comunidad (portero
+# contribute), no el servidor.
+#
+# SIN VERIFICAR: los slugs siguen el patrón del partido (como vicente-lopez,
+# verificado en coverage-gba-norte.yaml), pero Zonaprop puede usar otro.
+# Antes de sembrar, comprobá que existan (1 pedido por ubicación):
+#
+#   portero coverage seed --verify examples/coverage-gba.yaml
+#   portero coverage seed examples/coverage-gba.yaml
+#
+# Un slug inválido no rompe nada: Zonaprop redirige y la unidad queda
+# fallida en `coverage jobs`; sacala del archivo y pausala.
+counts:
+  - operations: [venta, alquiler]
+    types: [departamentos, casas]
+    locations:
+      # GBA Norte
+      - vicente-lopez
+      - san-isidro
+      - san-fernando
+      - tigre
+      - escobar
+      - pilar
+      - malvinas-argentinas
+      - san-miguel
+      # GBA Oeste
+      - tres-de-febrero
+      - hurlingham
+      - ituzaingo
+      - moron
+      - merlo
+      - moreno
+      - la-matanza
+      - general-san-martin
+      # GBA Sur
+      - avellaneda
+      - lanus
+      - lomas-de-zamora
+      - quilmes
+      - berazategui
+      - almirante-brown
+      - esteban-echeverria
+      - ezeiza

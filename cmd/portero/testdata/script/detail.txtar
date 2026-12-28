@@ -1,0 +1,3 @@
+# Ficha individual por id.
+exitcode 0 portero detail 48845214 --format json
+stdout '"id": ?"48845214"'

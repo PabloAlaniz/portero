@@ -1,0 +1,4 @@
+# Dos corridas a SQLite: el upsert no duplica avisos.
+exitcode 0 portero search --location palermo --format sqlite -o portero.db
+exitcode 0 portero search --location palermo --format sqlite -o portero.db
+exists portero.db

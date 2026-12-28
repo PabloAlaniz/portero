@@ -1,0 +1,40 @@
+# Dos corridas completas a SQLite de una búsqueda que cambia entre corridas
+# (ruta "rotando" de la fuente falso: 1 página; en la 2da desaparece 48845214,
+# aparece 99999999 y un precio baja 10 %).
+exitcode 0 portero search --location rotando --format sqlite -o portero.db --log-level info
+stderr 'corrida registrada.*completa=true avisos=30 bajas=0'
+exitcode 0 portero search --location rotando --format sqlite -o portero.db --log-level info
+stderr 'corrida registrada.*completa=true avisos=30 bajas=1'
+
+# diff por defecto: lo que cambió en la última corrida.
+exitcode 0 portero diff --db portero.db
+stdout 'Nuevos \(1\)'
+stdout '99999999'
+stdout 'Cambios de precio \(1\)'
+stdout 'ARS 1\.200\.000 → ARS 1\.080\.000 +-10\.0%'
+stdout 'Dados de baja \(1\)'
+stdout '48845214'
+
+exitcode 0 portero diff --db portero.db --json
+stdout '"previous": 1200000'
+
+# stats sobre los avisos activos (la baja no cuenta).
+exitcode 0 portero stats --db portero.db --operation alquiler --group-by barrio --min 1 --format csv
+stdout '^barrio,n,currency,price_m2_p25'
+stdout '^Palermo,'
+
+exitcode 0 portero stats --db portero.db --operation alquiler --group-by ambientes,mes --min 1
+stdout 'ambientes'
+
+# Errores.
+exitcode 1 portero stats --db portero.db --group-by color
+stderr 'opciones: barrio, tipo, ambientes, mes'
+exitcode 1 portero diff --db noexiste.db
+stderr 'noexiste.db'
+exitcode 1 portero diff --db portero.db --since ayer
+stderr 'usá una fecha'
+
+# Una corrida parcial (más páginas de las pedidas) no marca bajas.
+exitcode 0 portero search --location palermo --format sqlite -o parcial.db --log-level info
+stderr 'completa=false'
+stderr 'corrida parcial'

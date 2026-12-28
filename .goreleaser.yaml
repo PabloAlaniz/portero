@@ -1,0 +1,76 @@
+# goreleaser v2: binarios, checksums, SBOM y release (borrador) en GitHub.
+#
+# Prueba local, sin publicar (requiere goreleaser y syft instalados):
+#   goreleaser release --snapshot --clean
+#
+# En CI: el job release-snapshot de ci.yml lo prueba en cada PR y
+# .github/workflows/release.yml publica al pushear un tag v*.
+version: 2
+project_name: portero
+
+before:
+  hooks:
+    - go mod tidy -diff
+
+builds:
+  - id: portero
+    main: ./cmd/portero
+    binary: portero
+    env:
+      - CGO_ENABLED=0 # SQLite en Go puro (modernc): binarios estáticos
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+    mod_timestamp: "{{ .CommitTimestamp }}" # builds reproducibles
+
+archives:
+  - id: default
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - CONTRIBUTING.md
+      - docs/*.md
+      - CHANGELOG.md
+      - examples/searches.yaml
+
+checksum:
+  name_template: checksums.txt
+
+# SBOM (SPDX) de cada archivo; requiere syft en el PATH.
+sboms:
+  - artifacts: archive
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  use: git
+  groups:
+    - title: Funcionalidades
+      regexp: '^.*?feat(\(.+\))??!?:.+$'
+      order: 0
+    - title: Correcciones
+      regexp: '^.*?fix(\(.+\))??!?:.+$'
+      order: 1
+    - title: Otros
+      order: 999
+  filters:
+    exclude:
+      - "^docs"
+      - "^test"
+      - "^chore"
+      - "^ci"
+      - "^style"
+
+release:
+  draft: true # se revisa y se publica a mano
+  footer: |
+    Imagen Docker (con Chromium): `docker pull ghcr.io/pabloalaniz/portero:{{ .Version }}`

@@ -1,0 +1,152 @@
+# Changelog
+
+Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado:
+[SemVer](https://semver.org/lang/es/). Los commits siguen
+[Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/)
+(`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`); las notas de cada
+release en GitHub las arma goreleaser a partir de ellos.
+
+## [0.1.2] - 2026-12-27
+
+### Cambiado
+
+- Documentación: la política de fuentes describe el tope de páginas por
+  búsqueda que declara cada fuente.
+
+## [0.1.1] - 2026-12-27
+
+### Agregado
+
+- `scripts/autoupdate.sh` y unidades de systemd de ejemplo: un servidor con
+  docker compose se actualiza solo al último release (backup, imagen
+  publicada, verificación de `/healthz` y vuelta atrás). `docker-compose.yml`
+  acepta `PORTERO_IMAGE` para usar la imagen publicada en vez de compilar.
+
+### Corregido
+
+- `scripts/backup.sh` terminaba con un error de `cut` en la línea de resumen
+  (el backup se hacía igual).
+- La página `/zonas` sugería `--share`, que ya no hace falta.
+- La imagen Docker informa la versión sin `v`, igual que los binarios.
+
+## [0.1.0] - 2026-12-27
+
+Primera versión pública.
+
+### Seguridad
+
+- `serve --trust-proxy` toma la IP de la **última** entrada de
+  `X-Forwarded-For` (la que agrega el proxy) en vez de la primera, que manda
+  el cliente: inventándola se esquivaban los límites de login, de altas y de
+  claves de aportante.
+- La API de aportes procesa como mucho dos aportes a la vez (el resto recibe
+  `503` y se reintenta): cada uno puede ocupar cientos de MB mientras se
+  valida.
+- Los aportes se verifican también contra el sitio real: el servidor sortea
+  3 avisos de cada aporte y baja su ficha; si alguna no existe o tiene otro
+  precio, el aporte queda en cuarentena. Antes solo se comparaba con el
+  HTML que manda el propio aportante, y los avisos sin página de muestra no
+  se verificaban (`serve --contribution-spot-checks`, 0 para apagarlo).
+- Un aporte que el servidor no pudo verificar contra el sitio (no se pudo
+  leer ninguna de las fichas sorteadas) ya no se acepta: el servidor responde
+  `503` y la CLI lo reintenta más tarde. La URL de cada aviso aportado tiene
+  que ser la de su ficha (absoluta, del sitio y con el mismo id); con otras
+  URLs la verificación no podía bajar nada y el aporte pasaba.
+- Un aporte no modifica un aviso que el servidor ya leyó del sitio por su
+  cuenta, ni reescribe el que subió otra clave: de ese solo actualiza el
+  precio y las expensas.
+- La URL de un aviso aportado tiene que tener la forma exacta de una ficha
+  (sin parámetros ni fragmento, con el id al final de la ruta): con el id en
+  la query, el servidor terminaba pidiéndole al sitio la página que eligiera
+  el aportante.
+- Las fotos de un aviso aportado se guardan solo si las sirve el CDN de la
+  fuente, y la web pública solo carga imágenes de esos dominios
+  (`SourceInfo.PhotoHosts`); antes aceptaba cualquier host HTTPS.
+- Topes de tamaño en los aportes: por campo, por aviso y por línea.
+- El login y el cambio de vista ya no redirigen a otro sitio con un `next`
+  que lleva tabs, saltos de línea o barras invertidas.
+- Las páginas públicas que se cachean (barrios) no se cachean con sesión
+  iniciada: llevan el nombre del usuario y su token CSRF.
+- Las acciones de GitHub de CI y release quedan fijadas por SHA.
+- Los fixtures de `testdata/` ya no llevan claves de terceros embebidas en
+  el HTML del portal (Google Maps, New Relic): quedan reemplazadas por valores
+  falsos.
+
+### Cambiado
+
+- El id de la primera fuente es `zonaprop` (antes `f1`). La migración 0002
+  renombra los datos de una base anterior; `PORTERO_SOURCE_F1_BASE_URL` pasa
+  a `PORTERO_SOURCE_ZONAPROP_BASE_URL`.
+
+### Agregado
+
+- `SECURITY.md`, plantillas de issue (error, mejora) y de PR.
+- README con inicio rápido, sección de uso responsable y resumen en inglés;
+  `CODEOWNERS` y guía del primer PR en `CONTRIBUTING.md`.
+- Los archivos de cada release incluyen `LICENSE`.
+- `CONTRIBUTING.md` define qué cuenta como contrato estable en `0.x`.
+- El chequeo de drift contra el sitio real también corre cuando un cambio en
+  `internal/sources/` o `testdata/` llega a `main`.
+- **Páginas públicas por barrio** (`/caba/palermo`, `/tigre/nordelta`,
+  índice en `/barrios`): precio por ambientes en alquiler y venta, m², % en
+  dólares y más vistos de cada barrio, con título, descripción, canónica y
+  JSON-LD para buscadores. Más `/sitemap.xml` y `/robots.txt`; fichas y
+  exploraciones con filtros pasan a `noindex`. Ver
+  [docs/servidor.md](docs/servidor.md#interfaz-web).
+- **Varias fuentes de avisos.** Cada portal o inmobiliaria es una fuente
+  que implementa `ports.Source` en `internal/sources/<id>` y
+  se registra en `internal/app`. Sumar una no cambia el dominio, los ports ni
+  los casos de uso. El id de cada fuente es el nombre de su
+  sitio en minúsculas. La primera es **Zonaprop** (`zonaprop`). Ver
+  [docs/fuentes.md](docs/fuentes.md).
+  - Cada aviso se identifica por fuente e id (`zonaprop/48845214`): así aparece en
+    la base, en la web (`/listings/zonaprop/48845214`) y en `compare`. Los
+    exportadores suman la columna `source`.
+  - `--source` (o `PORTERO_SOURCE`) elige la fuente; `--url` la deduce de la
+    URL pegada. `portero fuentes` lista las disponibles y qué sabe hacer
+    cada una.
+  - `source:` en cada búsqueda de `searches.yaml` y en cada unidad de
+    `coverage.yaml`.
+  - Cada fuente declara su política: avisos por página, tope de páginas por
+    búsqueda, si admite partir por precio e intervalo
+    mínimo de `watch`. `portero fuentes` la muestra.
+  - Corridas, checkpoints, unidades de cobertura, conteos de mercado,
+    sitemaps y aportes llevan su fuente: dos fuentes no se pisan.
+  - URL base por fuente: `PORTERO_SOURCE_<ID>_BASE_URL` (p. ej.
+    `PORTERO_SOURCE_ZONAPROP_BASE_URL`), o `--base-url` para la fuente elegida.
+  - Kit de conformidad `internal/sources/sourcetest`: toda fuente lo pasa con
+    sus propios fixtures, y un test de arquitectura impide que una fuente
+    importe a otra.
+- **Buscar:** `portero search` y `portero crawl` (paginación, partición por
+  precio, deduplicación, checkpoint para reanudar), con filtros de operación,
+  tipo, ubicación, ambientes, precio, dormitorios, baños, cocheras,
+  superficie, antigüedad, publicación reciente y apto crédito. `portero
+  detail` lee fichas.
+- **Métodos de descarga intercambiables** (`http`, `tls-client`, `browser`,
+  `plain`), proxies con rotación, reintentos con backoff, detección de
+  challenges y ritmo bajo por defecto.
+- **Salidas:** JSONL, JSON, CSV, Parquet, SQLite y Postgres. Con SQLite,
+  historial de precios, corridas y bajas; `portero diff` y `portero stats`.
+- **`portero app`:** web local para buscar sin terminal, con avance en vivo,
+  tablero de resultados y ficha con historial.
+- **`portero watch`:** vigila búsquedas y alerta de avisos nuevos, bajas y
+  cambios de precio por stdout, webhook (firma HMAC en
+  `X-Portero-Signature`), Telegram o Slack.
+- **Aportes de la comunidad:** por defecto, los avisos de las búsquedas
+  propias se suben a una web compartida (`--share=false` o `portero
+  contribute off` para no hacerlo), con una
+  muestra del HTML como evidencia. El servidor la vuelve a parsear con la
+  misma fuente y pone en cuarentena lo que no coincide. Las claves son
+  anónimas.
+- **Modo servidor** (`portero serve`, Postgres): plan de cobertura con
+  scheduler y workers, sitemap de cada fuente que lo publica, web multiusuario
+  (explorar, favoritos, búsquedas guardadas, estadísticas, frescura por
+  zona), comparación de un aviso con su zona, vistas por aviso, backups y
+  avisos de operación.
+- **`portero doctor`:** detecta si cambió la estructura de una fuente
+  (código de salida 4). Un workflow semanal abre un issue.
+- Imagen Docker con Chromium, releases con goreleaser (binarios para Linux,
+  macOS y Windows, checksums, SBOM).
+- Calidad: golangci-lint v2 con depguard para las capas, govulncheck,
+  fuzzing de parsers, tests de la CLI con testscript, golden files y CI con
+  umbral de cobertura.

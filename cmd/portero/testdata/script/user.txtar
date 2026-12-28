@@ -1,0 +1,37 @@
+# portero user (necesita Postgres).
+[!postgres] skip 'sin PORTERO_PG_TEST_DSN'
+
+stdin pass.txt
+exec portero user add Admin@Ejemplo.com --admin --name Admin --password-stdin
+stdout 'usuario admin@ejemplo.com creado \(admin\)'
+
+stdin pass.txt
+! exec portero user add admin@ejemplo.com --password-stdin
+stderr 'ya existe'
+
+stdin corta.txt
+! exec portero user add otro@ejemplo.com --password-stdin
+stderr 'al menos 10 caracteres'
+
+stdin pass.txt
+! exec portero user add sin-arroba --password-stdin
+stderr 'email'
+
+# Sin terminal y sin --password-stdin no se queda esperando.
+! exec portero user add otro@ejemplo.com
+stderr 'usá --password-stdin'
+
+exec portero user disable admin@ejemplo.com
+exec portero user list
+stdout 'admin@ejemplo.com +Admin +admin +desactivado'
+exec portero user enable admin@ejemplo.com
+exec portero user role admin@ejemplo.com user
+exec portero user list
+stdout 'admin@ejemplo.com +Admin +user +activo'
+! exec portero user disable nadie@ejemplo.com
+stderr 'no encontrado'
+
+-- pass.txt --
+una-clave-larga-1
+-- corta.txt --
+corta

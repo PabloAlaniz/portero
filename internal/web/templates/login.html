@@ -1,0 +1,16 @@
+{{define "content"}}{{$d := .Data}}
+<section class="auth">
+  <h1 class="auth-title"><span class="brand-mark" aria-hidden="true"></span>Portero</h1>
+  <p class="muted">Seguimiento de precios y avisos sobre la base compartida.</p>
+  {{with $d.Error}}<div class="alert alert-error" role="alert">{{.}}</div>{{end}}
+  <form method="post" action="/login" class="stack">
+    <input type="hidden" name="next" value="{{$d.Next}}">
+    <div class="field"><label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="username" required autofocus value="{{$d.Email}}"></div>
+    <div class="field"><label for="password">Contraseña</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required></div>
+    <button class="btn btn-primary btn-block" type="submit">Ingresar</button>
+  </form>
+  <p class="hint">¿No tenés cuenta? <a href="/signup{{if ne $d.Next "/"}}?next={{$d.Next | urlquery}}{{end}}">Creá una</a>. Solo hace falta para guardar búsquedas y favoritos: explorar es libre.</p>
+</section>
+{{end}}

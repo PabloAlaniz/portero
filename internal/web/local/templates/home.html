@@ -1,0 +1,71 @@
+{{define "content"}}{{$d := .Data}}
+<div class="page-head">
+  <div><h1>Buscar propiedades</h1>
+  <p class="muted">La búsqueda corre desde tu computadora, al mismo ritmo que la herramienta de terminal, y se guarda acá: cada vez que la repetís ves qué cambió de precio y qué se dio de baja.</p></div>
+</div>
+
+{{if eq $d.Error "ubicacion"}}<div class="alert alert-error" role="alert">Poné una ubicación (barrio, partido o ciudad) o pegá una URL de la fuente.</div>{{end}}
+{{with $d.Running}}<div class="alert" role="status">Hay una búsqueda en curso. <a href="/buscar/{{.ID}}">Ver el avance</a></div>{{end}}
+
+<div class="two-col">
+<section class="panel" aria-labelledby="f-title">
+  <h2 id="f-title">Nueva búsqueda</h2>
+  <form method="post" action="/buscar">
+    <input type="hidden" name="_t" value="{{.Token}}">
+    {{if gt (len $d.Sources) 1}}
+    <label class="field">Fuente
+      <select name="fuente">{{range $d.Sources}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
+    </label>
+    {{end}}
+    <div class="field-row">
+      <label class="field">Operación
+        <select name="operacion"><option value="alquiler">Alquiler</option><option value="venta">Venta</option><option value="alquiler-temporal">Alquiler temporario</option></select>
+      </label>
+      <label class="field">Tipo
+        <select name="tipo">
+          <option value="departamentos">Departamentos</option><option value="casas">Casas</option><option value="ph">PH</option>
+          <option value="terrenos">Terrenos</option><option value="oficinas">Oficinas</option><option value="locales">Locales</option>
+        </select>
+      </label>
+    </div>
+    <label class="field">Ubicación
+      <input name="ubicacion" placeholder="palermo, villa urquiza, vicente lopez…" autocomplete="off">
+    </label>
+    <label class="field">Ambientes <input name="ambientes" placeholder="2, 2-3, 3+" inputmode="numeric"></label>
+    <div class="field-row">
+      <label class="field">Precio desde <input name="precio_min" inputmode="numeric"></label>
+      <label class="field">Precio hasta <input name="precio_max" inputmode="numeric"></label>
+      <label class="field">Moneda
+        <select name="moneda"><option value="">Según operación</option><option value="ARS">Pesos</option><option value="USD">Dólares</option></select>
+      </label>
+    </div>
+    <details>
+      <summary class="small">O pegá una búsqueda armada en la fuente</summary>
+      <label class="field">URL de búsqueda (copiada de una fuente) <input name="url" type="url" placeholder="https://…"></label>
+    </details>
+    <p class="hint">Trae todos los avisos de la búsqueda, a un ritmo que no carga a la fuente (unos 3 a 4 minutos cada 1.000 avisos). Podés frenarla cuando quieras: lo que trajo queda guardado y la próxima vez sigue desde ahí.</p>
+    {{if $d.Server}}
+    <label class="check"><input type="checkbox" name="aportar" checked> Aportar esta búsqueda a la web compartida</label>
+    <details class="hint">
+      <summary>¿Qué se envía?</summary>
+      <p>Los avisos que encuentres y la búsqueda (operación, tipo, zona, filtros), más una muestra de las páginas para verificar que los datos son reales. Nada tuyo: ni nombre, ni email, ni nada de tu compu; la clave es anónima y se crea sola. La web compartida (<code>{{$d.Server}}</code>) nunca le pide nada a esta app, y si no responde tu búsqueda sigue igual.</p>
+    </details>
+    {{end}}
+    <button class="btn btn-primary" type="submit">Buscar</button>
+  </form>
+</section>
+
+<section aria-labelledby="r-title">
+  <h2 id="r-title">Tus búsquedas</h2>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th scope="col">Búsqueda</th><th scope="col">Última vez</th><th scope="col" class="num">Avisos</th><th scope="col" class="num">Veces</th></tr></thead>
+    <tbody>
+    {{range $d.Recent}}
+    <tr><th scope="row"><a href="/resultados?k={{.Key}}">{{.Key}}</a></th><td>{{date .StartedAt}}</td><td class="num">{{.Listings}}</td><td class="num">{{.Runs}}</td></tr>
+    {{else}}<tr><td colspan="4" class="empty">Todavía no buscaste nada.</td></tr>{{end}}
+    </tbody>
+  </table></div>
+  <p class="hint">Tus datos están en <code>{{$d.DBPath}}</code>.</p>
+</section>
+</div>
+{{end}}

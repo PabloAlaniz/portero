@@ -1,0 +1,13 @@
+# Flags inválidos: exit 1 con mensaje claro.
+exitcode 1 portero search --location palermo --ambientes nada
+stderr '^error:'
+
+exitcode 1 portero search --location palermo --price-min 100 --currency EUR
+stderr 'moneda "EUR" inválida'
+
+exitcode 1 portero search --fetcher inexistente --location palermo
+stderr 'error:'
+
+# 404 de la fuente: exit 1.
+exitcode 1 portero search --location inexistente --retries 1
+stderr 'error:'

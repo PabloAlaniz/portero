@@ -1,0 +1,181 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    # Bugs
+    - govet
+    - staticcheck
+    - errcheck
+    - ineffassign
+    - unused
+    - bodyclose
+    - noctx
+    - contextcheck
+    - nilerr
+    - errorlint
+    - rowserrcheck
+    - sqlclosecheck
+    # Estilo y simplificación
+    - revive
+    - gocritic
+    - perfsprint
+    - intrange
+    - copyloopvar
+    - usestdlibvars
+    - unconvert
+    # Complejidad (umbral alto: marca, no bloquea refactors en curso)
+    - gocyclo
+    - gocognit
+    # Seguridad
+    - gosec
+    # Arquitectura: reglas de dependencia (docs/arquitectura.md)
+    - depguard
+
+  settings:
+    gocyclo:
+      min-complexity: 30
+    gocognit:
+      min-complexity: 45
+    revive:
+      rules:
+        - name: exported
+          disabled: true # godoc en español, no se fuerza el formato "Name ..."
+        - name: package-comments
+          disabled: true
+        - name: var-naming
+        - name: indent-error-flow
+        - name: error-strings
+        - name: error-return
+        - name: errorf
+        - name: unused-parameter
+          disabled: true
+    gosec:
+      excludes:
+        - G104 # duplicado de errcheck
+    depguard:
+      rules:
+        domain:
+          # domain usa solo la stdlib (incluye sus tests).
+          list-mode: strict
+          files:
+            - "**/internal/domain/**"
+          allow:
+            - $gostd
+        usecase:
+          list-mode: lax
+          files:
+            - "**/internal/usecase/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/pabloalaniz/portero/internal/adapters
+              desc: usecase depende solo de ports y domain
+            - pkg: github.com/pabloalaniz/portero/internal/app
+              desc: usecase no conoce el composition root
+            - pkg: github.com/pabloalaniz/portero/internal/sources
+              desc: usecase usa ports.Source, nunca una fuente concreta
+        ports:
+          list-mode: lax
+          files:
+            - "**/internal/ports/**"
+          deny:
+            - pkg: github.com/pabloalaniz/portero/internal/adapters
+              desc: ports no depende de adapters
+            - pkg: github.com/pabloalaniz/portero/internal/usecase
+              desc: ports no depende de usecase
+            - pkg: github.com/pabloalaniz/portero/internal/sources
+              desc: ports define el contrato de las fuentes, no las conoce
+        web:
+          # La interfaz web recibe casos de uso y ports: no conoce la base ni el sitio.
+          list-mode: lax
+          files:
+            - "**/internal/web/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/pabloalaniz/portero/internal/adapters
+              desc: web depende de usecase/ports, no de adapters
+            - pkg: github.com/pabloalaniz/portero/internal/app
+              desc: web no conoce el composition root
+            - pkg: github.com/pabloalaniz/portero/internal/sources
+              desc: web muestra lo que dicen los ports, no conoce las fuentes
+        adapters:
+          list-mode: lax
+          files:
+            - "**/internal/adapters/**"
+          deny:
+            - pkg: github.com/pabloalaniz/portero/internal/app
+              desc: los adapters no importan el composition root
+            - pkg: github.com/pabloalaniz/portero/internal/usecase
+              desc: los adapters implementan ports, no llaman casos de uso
+        adapters-sources:
+          # Los adapters son genéricos: nada de lo propio de una fuente.
+          list-mode: lax
+          files:
+            - "**/internal/adapters/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/pabloalaniz/portero/internal/sources
+              desc: los adapters no conocen las fuentes
+        sources:
+          # Una fuente implementa ports.Source con domain, ports y sourcekit.
+          list-mode: lax
+          files:
+            - "**/internal/sources/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/pabloalaniz/portero/internal/adapters
+              desc: una fuente no usa adapters (los inyecta app)
+            - pkg: github.com/pabloalaniz/portero/internal/usecase
+              desc: una fuente no llama casos de uso
+            - pkg: github.com/pabloalaniz/portero/internal/app
+              desc: una fuente no conoce el composition root
+            - pkg: github.com/pabloalaniz/portero/internal/web
+              desc: una fuente no conoce la web
+            - pkg: github.com/pabloalaniz/portero/internal/config
+              desc: la URL base llega por New, no por la config
+        cmd:
+          # La CLI habla con app y los ports; las fuentes las arma app.
+          list-mode: lax
+          files:
+            - "**/cmd/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/pabloalaniz/portero/internal/sources
+              desc: cmd usa el catálogo de app (ports.SourceCatalog)
+
+  exclusions:
+    generated: lax
+    presets:
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters: [gosec, noctx, gocognit, gocyclo, bodyclose, errcheck]
+      - path: internal/testutil/
+        linters: [gosec, errcheck, noctx]
+      # Las pestañas heredan el contexto del navegador (chromedp); la
+      # cancelación del llamador se propaga con context.AfterFunc.
+      - path: internal/adapters/fetcher/browser/
+        linters: [contextcheck]
+      # Jitter de reintentos y delays: no necesita aleatoriedad criptográfica.
+      - text: "G404:"
+        linters: [gosec]
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    gofumpt:
+      extra:
+        group-params: true
+    goimports:
+      local-prefixes:
+        - github.com/pabloalaniz/portero
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

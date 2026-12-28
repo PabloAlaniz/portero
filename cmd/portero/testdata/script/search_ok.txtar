@@ -1,0 +1,9 @@
+# Búsqueda contra la fuente falso: 30 avisos en JSONL, exit 0.
+exitcode 0 portero search --location palermo --pages 1 --format jsonl
+stdout -count=30 '^\{"id":'
+stdout '"neighborhood":"Palermo"'
+
+# CSV a archivo, con encabezado.
+exitcode 0 portero search --location palermo --format csv -o out.csv
+exists out.csv
+grep '^source,id,' out.csv

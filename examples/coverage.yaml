@@ -1,0 +1,45 @@
+# Plan de cobertura de `portero serve`: cada unidad es una búsqueda que se
+# recorre entera (paginando y partiendo por precio) cada `every`.
+#
+#   portero coverage seed --check examples/coverage.yaml   # valida y muestra URLs, sin base
+#   portero coverage seed examples/coverage.yaml           # crea/actualiza las unidades
+#   portero coverage list                                  # estado de cada unidad
+#
+# Re-sembrar es seguro: las unidades existentes conservan su agenda e
+# historial. Quitar una unidad del archivo no la borra (usá coverage pause).
+#
+# Las unidades no deberían superponerse: si cubrís "retiro" no cubras también
+# "capital-federal" para la misma operación y tipo (las bajas se calculan por
+# unidad). Ver examples/coverage-caba.yaml para CABA completa.
+
+# Cada bloque puede elegir la fuente con `source:` (ver `portero fuentes`);
+# sin `source`, la fuente por defecto (zonaprop, Zonaprop).
+
+# Intervalo por defecto entre vueltas (mínimo 1h). Acepta 12h, 3d, 7d.
+every: 7d
+
+# Producto operación × tipo × ubicación: una unidad por combinación.
+matrix:
+  - operations: [venta, alquiler]
+    types: [departamentos]
+    locations: [retiro]
+    # Medir las vistas de cada aviso: se visita su ficha en cada vuelta
+    # (1 pedido más por aviso; Retiro en venta suma unas 2 h). Los avisos que
+    # alguien tiene en favoritos se miden siempre, aunque su zona no lo active.
+    views: true
+
+# Conteos: en vez de recorrer la búsqueda se lee el total de avisos de su
+# primera página (1 pedido por combinación). Alimentan /estadisticas
+# ("cantidad de avisos en CABA"). `every` por defecto: 1d.
+counts:
+  - operations: [venta, alquiler, alquiler-temporal]
+    types: [departamentos, ph, casas, oficinas, locales, terrenos]
+    locations: [capital-federal]
+
+# Unidades sueltas (pisan `every`; `enabled: false` la crea pausada).
+units: []
+#  - operation: venta
+#    type: ph
+#    location: villa-crespo
+#    every: 14d
+#  - url: /departamentos-venta-retiro-2-ambientes.html

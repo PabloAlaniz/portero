@@ -1,0 +1,15 @@
+{{define "content"}}{{$d := .Data}}
+<div class="page-head">
+  <div><h1>{{$d.Search.Name}}</h1>
+  <p class="muted">{{$d.Search.Filter.Summary}}</p></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/explore?editar={{$d.Search.ID}}">Editar filtro</a>
+    <a class="btn btn-ghost" href="/searches/{{$d.Search.ID}}/export.csv?orden={{$d.Sort}}">Descargar CSV</a>
+    <form method="post" action="/searches/{{$d.Search.ID}}/delete" hx-confirm="¿Borrar la búsqueda «{{$d.Search.Name}}»? Los avisos siguen en la base.">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <button class="btn btn-ghost btn-danger" type="submit">Borrar</button>
+    </form>
+  </div>
+</div>
+{{template "results" .}}
+{{end}}

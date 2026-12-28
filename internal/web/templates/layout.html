@@ -1,0 +1,52 @@
+{{define "layout"}}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"historyCacheSize":0}'>
+{{block "head" .}}{{end}}
+<meta name="description" content="{{block "description" .}}Buscá departamentos y casas en Argentina, seguí precios de alquiler y venta por barrio y recibí alertas cuando algo baja de precio. Gratis y de código abierto.{{end}}">
+<title>{{if .Title}}{{.Title}} · {{end}}Portero</title>
+<link rel="stylesheet" href="{{asset "app.css"}}">
+<link rel="icon" href="{{asset "favicon.svg"}}" type="image/svg+xml">
+<script src="{{asset "htmx.min.js"}}" defer></script>
+<script src="{{asset "chart.umd.min.js"}}" defer></script>
+<script src="{{asset "app.js"}}" defer></script>
+</head>
+<body{{if .CSRF}} hx-headers="{{.CSRFHeaders}}"{{end}}>
+<header class="topbar">
+  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Portero</a>
+  <nav class="nav">
+    <a href="/" {{if or (eq .Path "/") (eq .Path "/explore")}}aria-current="page"{{end}}>Explorar</a>
+    <a href="/estadisticas" {{if eq .Path "/estadisticas"}}aria-current="page"{{end}}>Estadísticas</a>
+    <a href="/barrios" {{if eq .Path "/barrios"}}aria-current="page"{{end}}>Barrios</a>
+    {{if .ZonesOn}}<a href="/zonas" {{if eq .Path "/zonas"}}aria-current="page"{{end}}>Zonas</a>{{end}}
+    {{if .User.ID}}
+    <a href="/mis-busquedas" {{if eq .Path "/mis-busquedas"}}aria-current="page"{{end}}>Mis búsquedas</a>
+    <a href="/favoritos" {{if eq .Path "/favoritos"}}aria-current="page"{{end}}>Favoritos</a>
+    {{if .CompareOn}}<a href="/comparar" {{if eq .Path "/comparar"}}aria-current="page"{{end}}>Comparar</a>{{end}}
+    {{end}}
+    {{if .User.IsAdmin}}
+    <a href="/admin/coverage" {{if eq .Path "/admin/coverage"}}aria-current="page"{{end}}>Cobertura</a>
+    <a href="/admin/jobs" {{if eq .Path "/admin/jobs"}}aria-current="page"{{end}}>Jobs</a>
+    <a href="/admin/users" {{if eq .Path "/admin/users"}}aria-current="page"{{end}}>Usuarios</a>
+    {{end}}
+  </nav>
+  {{if .User.ID}}
+  <form method="post" action="/logout" class="logout">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <span class="muted who">{{.User.DisplayName}}</span>
+    <button class="btn btn-ghost btn-sm" type="submit">Salir</button>
+  </form>
+  {{else if ne .Path "/login"}}
+  <div class="logout">
+    <a class="btn btn-ghost btn-sm" href="/login?next={{.Path}}">Ingresar</a>
+    <a class="btn btn-primary btn-sm" href="/signup">Crear cuenta</a>
+  </div>
+  {{end}}
+</header>
+<main class="page">
+{{template "content" .}}
+</main>
+</body>
+</html>{{end}}

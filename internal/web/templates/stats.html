@@ -1,0 +1,131 @@
+{{define "content"}}{{$d := .Data}}
+<div class="page-head">
+  <div><h1>Estadísticas</h1>
+  <p class="muted">Mercado de CABA según los avisos publicados. Los datos se acumulan desde que portero empezó a registrarlos: no hay histórico anterior.</p></div>
+</div>
+
+<section class="stats-section" aria-labelledby="st-counts">
+  <div class="table-head">
+    <div><h2 id="st-counts">Cantidad de avisos en CABA</h2>
+    <p class="muted small">Total que informa {{if $d.Source.Name}}{{$d.Source.Name}}{{else}}la fuente{{end}} para cada búsqueda, contado {{if $d.LastCount.IsZero}}una vez por día{{else}}a diario · último conteo {{datetime $d.LastCount}}{{end}}.</p></div>
+    {{if $d.Types}}
+    <div class="actions">
+      {{if gt (len $d.Sources) 1}}
+      <label class="sort">Fuente
+        <select data-nav-select>
+          {{range $d.Sources}}<option value="/estadisticas?{{query (set (urlValues "fuente" (print .ID)) "periodo" (print $d.Days))}}" {{if eq .ID $d.Source.ID}}selected{{end}}>{{.Name}}</option>{{end}}
+        </select>
+      </label>
+      {{end}}
+      <label class="sort">Tipo
+        <select data-nav-select>
+          {{range $d.Types}}<option value="/estadisticas?{{query (set (urlValues "tipo" .) "periodo" (print $d.Days) "fuente" (print $d.Source.ID))}}" {{if eq . $d.Type}}selected{{end}}>{{typeLabel .}}</option>{{end}}
+        </select>
+      </label>
+      <div class="segmented" role="group" aria-label="Período">
+        {{range $p := (list 90 365 0)}}
+        <a href="/estadisticas?tipo={{$d.Type}}&amp;periodo={{$p}}&amp;fuente={{$d.Source.ID}}" {{if eq $d.Days $p}}aria-current="true"{{end}}>{{if eq $p 0}}Todo{{else if eq $p 365}}1 año{{else}}90 días{{end}}</a>
+        {{end}}
+      </div>
+    </div>
+    {{end}}
+  </div>
+  {{if not $d.Types}}
+  <p class="muted evolution-empty">Todavía no hay conteos. Un administrador los activa sembrando el bloque <code>counts:</code> de <code>examples/coverage.yaml</code> (18 pedidos por día).</p>
+  {{else}}
+  {{with $d.CountChart}}
+  <figure class="chart"><figcaption>{{typeLabel $d.Type}} en CABA: avisos publicados por día · tocá una operación en la leyenda para ocultarla</figcaption><canvas data-chart="{{json .}}" role="img" aria-label="Cantidad de avisos de {{typeLabel $d.Type}} en CABA por operación y por día"></canvas></figure>
+  {{else}}
+  <p class="muted evolution-empty">Hay {{$d.CountDays}} {{if eq $d.CountDays 1}}día{{else}}días{{end}} de conteos de {{typeLabel $d.Type}}: el gráfico aparece desde el segundo. Mientras tanto, la tabla muestra el último total.</p>
+  {{end}}
+  <div class="table-wrap section-gap"><table class="data">
+    <caption class="sr-only">Último conteo por tipo y operación, con su variación</caption>
+    <thead><tr><th scope="col">Tipo</th>
+      {{range $i, $l := $d.CountLabels}}<th scope="col" class="num"><span class="swatch swatch-s{{add $i 1}}" aria-hidden="true"></span>{{$l}}</th><th scope="col" class="num">7 días</th>{{end}}
+    </tr></thead>
+    <tbody>
+    {{range $d.CountRows}}
+    <tr{{if eq .Type $d.Type}} class="row-current"{{end}}><th scope="row"><a href="/estadisticas?tipo={{.Type}}&amp;periodo={{$d.Days}}&amp;fuente={{$d.Source.ID}}">{{typeLabel .Type}}</a></th>
+      {{range .Cells}}
+      <td class="num">{{if .Total}}{{int .Total}}{{else}}–{{end}}</td>
+      <td class="num">{{if .Has7d}}<span class="{{if lt .Change7d 0.0}}down{{else if gt .Change7d 0.0}}up{{else}}muted{{end}}">{{pct .Change7d}}</span>{{else}}<span class="muted">–</span>{{end}}</td>
+      {{end}}
+    </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  <p class="hint">Verde/rojo en la variación indican menos/más avisos publicados, no si es bueno o malo.</p>
+  {{end}}
+</section>
+
+<section class="stats-section" aria-labelledby="st-usd">
+  <div class="table-head"><div><h2 id="st-usd">Alquileres: ¿pesos o dólares?</h2>
+    <p class="muted small">Departamentos en alquiler permanente activos, según la moneda en que se publican.
+    Basado en {{int $d.ShareBase}} avisos de {{$d.Covered}} {{if eq $d.Covered 1}}zona con datos completos{{else}}zonas con datos completos{{end}}.</p></div></div>
+  {{if $d.HasUSD}}
+  <div class="tiles">
+    <div class="tile"><div class="tile-label">Publicados en dólares</div><div class="hero-pct">{{pctPlain $d.USDPct}}</div>
+      <div class="tile-sub">el resto, en pesos</div></div>
+  </div>
+  {{with $d.ShareChart}}
+  <figure class="chart"><figcaption>% de alquileres publicados en dólares, por semana</figcaption><canvas data-chart="{{json .}}" role="img" aria-label="Porcentaje de alquileres publicados en dólares por semana"></canvas></figure>
+  {{else}}<p class="muted evolution-empty">La evolución aparece desde la segunda semana de datos.</p>{{end}}
+  {{else}}
+  <p class="muted evolution-empty">Todavía no hay alquileres crawleados. Se completan cuando la cobertura incluya alquileres (p. ej. <code>examples/coverage-caba.yaml</code>).</p>
+  {{end}}
+</section>
+
+<section class="stats-section" aria-labelledby="st-rooms">
+  <div class="table-head">
+    <div><h2 id="st-rooms">Precio por ambientes</h2>
+    <p class="muted small">Departamentos activos, mediana en {{$d.RoomsCur}} (los publicados en otra moneda no entran).
+    {{if eq (print $d.RoomsOp) "venta"}}{{$d.CoveredSale}}{{else}}{{$d.Covered}}{{end}} zonas cubiertas.</p></div>
+    <div class="segmented" role="group" aria-label="Operación">
+      <a href="/estadisticas?tipo={{$d.Type}}&amp;periodo={{$d.Days}}&amp;fuente={{$d.Source.ID}}&amp;op=alquiler" {{if eq (print $d.RoomsOp) "alquiler"}}aria-current="true"{{end}}>Alquiler</a>
+      <a href="/estadisticas?tipo={{$d.Type}}&amp;periodo={{$d.Days}}&amp;fuente={{$d.Source.ID}}&amp;op=venta" {{if eq (print $d.RoomsOp) "venta"}}aria-current="true"{{end}}>Venta</a>
+    </div>
+  </div>
+  <div class="tiles">
+    {{range $i, $g := $d.Rooms}}
+    <div class="tile">
+      <div class="tile-label"><span class="swatch swatch-s{{add $i 1}}" aria-hidden="true"></span>{{$g.Label}}</div>
+      {{if $g.Has}}
+      <div class="tile-value">{{money $g.Stats.PriceP50 $g.Stats.Currency}}</div>
+      <div class="tile-sub">{{if $g.Stats.M2Count}}{{num $g.Stats.M2P50}} {{$g.Stats.Currency}}/m² · {{end}}{{int $g.Stats.Count}} avisos</div>
+      {{else}}<div class="tile-value muted">–</div><div class="tile-sub">sin avisos</div>{{end}}
+    </div>
+    {{end}}
+  </div>
+  {{with $d.RoomsChart}}
+  <figure class="chart"><figcaption>Mediana semanal por cantidad de ambientes</figcaption><canvas data-chart="{{json .}}" role="img" aria-label="Precio mediano semanal por cantidad de ambientes"></canvas></figure>
+  {{else}}<p class="muted evolution-empty">La evolución por ambientes aparece desde la segunda semana de datos.</p>{{end}}
+</section>
+
+<section class="stats-section" aria-labelledby="st-views">
+  <div class="table-head">
+    <div><h2 id="st-views">Los más vistos</h2>
+    <p class="muted small">Departamentos en {{if eq (print $d.RoomsOp) "venta"}}venta{{else}}alquiler{{end}} que más vistas por día sumaron entre sus dos últimas mediciones.
+    {{if $d.TopViewedBase}}Entre {{int $d.TopViewedBase}} avisos con vistas medidas dos veces.{{end}}</p></div>
+    <div class="segmented" role="group" aria-label="Operación">
+      <a href="/estadisticas?tipo={{$d.Type}}&amp;periodo={{$d.Days}}&amp;fuente={{$d.Source.ID}}&amp;op=alquiler#st-views" {{if eq (print $d.RoomsOp) "alquiler"}}aria-current="true"{{end}}>Alquiler</a>
+      <a href="/estadisticas?tipo={{$d.Type}}&amp;periodo={{$d.Days}}&amp;fuente={{$d.Source.ID}}&amp;op=venta#st-views" {{if eq (print $d.RoomsOp) "venta"}}aria-current="true"{{end}}>Venta</a>
+    </div>
+  </div>
+  {{if $d.TopViewed}}
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th scope="col">#</th><th scope="col">Aviso</th><th scope="col">Barrio</th><th scope="col" class="num">Precio</th>
+      <th scope="col" class="num">Vistas</th></tr></thead>
+    <tbody>
+    {{range $i, $x := $d.TopViewed}}
+    <tr><td class="num">{{add $i 1}}</td>
+      <td class="cell-title">{{if $x.Photo}}<img src="{{$x.Photo}}" alt="" loading="lazy" width="64" height="48" class="thumb">{{end}}<span><a href="{{listingPath $x.ID}}">{{truncate $x.Title 70}}</a><span class="muted small">{{$x.Address}}</span></span></td>
+      <td>{{$x.Neighborhood}}</td><td class="num">{{money $x.Price $x.Currency}}</td>
+      {{template "views-cells" $x}}</tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  {{else}}
+  <p class="muted evolution-empty">Hace falta medir las vistas dos veces para ver cuáles suben más: se miden en cada vuelta de las zonas con <code>views: true</code> y en los avisos en favoritos.</p>
+  {{end}}
+</section>
+{{end}}

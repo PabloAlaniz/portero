@@ -1,0 +1,14 @@
+# --stats-out escribe el resumen de la corrida.
+exitcode 0 portero search --location palermo --stats-out stats.json -o out.jsonl
+grep '"command": "search"' stats.json
+grep '"ok": true' stats.json
+grep '"requests": 1' stats.json
+grep '"listings_parsed": 30' stats.json
+grep '"fallback_pages": 0' stats.json
+grep '"total_on_site": 3392' stats.json
+
+# Con error también se escribe, con el código de salida.
+exitcode 3 portero search --location bloqueado --retries 1 --stats-out blocked.json
+grep '"ok": false' blocked.json
+grep '"exit_code": 3' blocked.json
+grep '"challenges": 1' blocked.json

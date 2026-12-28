@@ -1,0 +1,19 @@
+# Vicente López (GBA Norte): venta de departamentos del partido entero, para
+# comparar avisos de la zona (portero compare, /comparar). Cubre Olivos,
+# La Lucila, Florida, Munro y Vicente López: un aviso de Olivos tiene a sus
+# competidores a menos de 2 km dentro del partido.
+#
+#   portero coverage seed --verify examples/coverage-gba-norte.yaml
+#   portero coverage seed examples/coverage-gba-norte.yaml
+#
+# Verificado contra Zonaprop el 06/11/2026: vicente-lopez es el partido
+# (3.145 avisos, que incluyen olivos 1.124 y florida 569); la-lucila no es un
+# slug válido (0 avisos). Va una sola unidad para no superponer: las bajas se
+# calculan por unidad. Una vuelta: ~105 páginas más la partición por precio
+# (~1 h con 1 worker y 4–9 s entre pedidos).
+every: 7d
+
+matrix:
+  - operations: [venta]
+    types: [departamentos]
+    locations: [vicente-lopez]

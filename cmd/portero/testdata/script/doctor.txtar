@@ -1,0 +1,23 @@
+# Sitio sano: exit 0.
+exitcode 0 portero doctor
+stdout 'ok +parser principal'
+stdout 'ok +ficha: descripción'
+stdout 'estado: OK'
+
+# El estado embebido desapareció: el dom rescata la página pero es drift (4).
+exitcode 4 portero doctor --location sin-estado --no-detail
+stdout 'FALLA parser principal +parser=dom'
+stdout 'CAMBIÓ LA ESTRUCTURA'
+
+# Bloqueado: no se pudo verificar (3), no es drift.
+exitcode 3 portero doctor --location bloqueado --retries 1
+stdout 'NO SE PUDO VERIFICAR'
+
+# Reporte JSON.
+exitcode 0 portero doctor --no-detail --json
+stdout '"healthy": true'
+
+# La ficha que lee doctor cuenta en las métricas.
+exitcode 0 portero doctor --stats-out d.json
+grep '"details": 1' d.json
+grep '"requests": 2' d.json

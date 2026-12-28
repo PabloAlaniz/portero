@@ -1,0 +1,60 @@
+{{define "content"}}{{$d := .Data}}
+<div class="page-head">
+  <div><h1>Zonas</h1>
+  <p class="muted">Esta web se alimenta de las búsquedas que la gente corre en su propia computadora y elige aportar. Cada zona está tan al día como su último aporte: si la tuya no aparece o está vieja, buscala vos y sumala.</p></div>
+</div>
+
+<div class="tiles">
+  <div class="tile"><div class="tile-label">Zonas al día</div><div class="tile-value">{{$d.Fresh}}</div><div class="tile-sub">con datos de las últimas 48 h · {{len $d.Rows}} con avisos</div></div>
+  <div class="tile"><div class="tile-label">Aportantes</div><div class="tile-value">{{$d.Report.Contributors30d}}</div><div class="tile-sub">{{int $d.Report.Contributions30d}} aportes en 30 días</div></div>
+  {{range $d.Sitemaps}}
+  <div class="tile"><div class="tile-label">Publicados en {{sourceName .Source}}</div>
+    {{with .Last}}<div class="tile-value">{{int .Entries}}</div><div class="tile-sub">avisos recientes según su sitemap · leído {{ago .At}}</div>
+    {{else}}<div class="tile-value">–</div><div class="tile-sub">todavía no se leyó el sitemap</div>{{end}}</div>
+  {{end}}
+</div>
+
+<section class="stats-section" aria-labelledby="z-how">
+  <h2 id="z-how">Sumar una zona</h2>
+  <p>Con la herramienta instalada (<a href="https://github.com/pabloalaniz/portero">portero</a>), abrí la web en tu compu y buscá con «Aportar esta búsqueda» marcado, o desde la terminal:</p>
+  <pre class="code"><code>portero app
+portero search --location {{$d.Example}}</code></pre>
+  <p class="muted small">Se suben los avisos que encontraste y una muestra de las páginas para verificarlos; nada tuyo. La herramienta nunca recibe pedidos de esta web.</p>
+</section>
+
+<section class="stats-section" aria-labelledby="z-list">
+  <h2 id="z-list">Frescura por zona</h2>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th scope="col">Zona</th><th scope="col">Estado</th><th scope="col">Último dato</th>
+      <th scope="col" class="num">Avisos activos</th><th scope="col" class="num">Aportantes (30 d)</th><th scope="col">Actualizarla</th></tr></thead>
+    <tbody>
+    {{range $d.Rows}}
+    <tr>
+      <th scope="row">{{.Neighborhood}}<span class="muted small">{{if .City}} · {{.City}}{{end}}</span></th>
+      <td>{{if eq (print .State) "fresh"}}<span class="badge badge-done">al día</span>{{else if eq (print .State) "aging"}}<span class="badge badge-running">de esta semana</span>{{else}}<span class="badge badge-blocked">vieja</span>{{end}}</td>
+      <td>{{ago .LastSeen}}</td>
+      <td class="num">{{int .Active}}</td>
+      <td class="num">{{.Contributors}}</td>
+      <td><code class="small">portero search --location {{.Slug}}</code></td>
+    </tr>
+    {{else}}<tr><td colspan="6" class="empty">Todavía no hay aportes. Sé la primera persona en sumar tu zona.</td></tr>{{end}}
+    </tbody>
+  </table></div>
+</section>
+
+{{range $i, $sm := $d.Sitemaps}}{{if $sm.Days}}
+<section class="stats-section" aria-labelledby="z-days-{{$i}}">
+  <h2 id="z-days-{{$i}}">Avisos publicados por día en {{sourceName $sm.Source}}</h2>
+  <p class="muted small">Según el sitemap de la fuente (no dice zona ni precio).</p>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th scope="col">Día</th><th scope="col" class="num">Avisos</th><th scope="col"><span class="sr-only">Barra</span></th></tr></thead>
+    <tbody>
+    {{range $sm.Days}}
+    <tr><td>{{date .Day}}</td><td class="num">{{int .Count}}</td>
+      <td><meter class="rank" min="0" max="{{$sm.DayMax}}" value="{{.Count}}">{{.Count}}</meter></td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</section>
+{{end}}{{end}}
+{{end}}

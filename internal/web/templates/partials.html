@@ -1,0 +1,292 @@
+{{/* Indicadores de un filtro: avisos activos y medianas por moneda. */}}
+{{define "stats"}}
+<div class="tiles">
+  {{range $i, $s := .}}{{if eq $i 0}}
+  <div class="tile">
+    <div class="tile-label">Avisos activos</div>
+    <div class="tile-value">{{int $s.Count}}</div>
+    <div class="tile-sub">con precio en {{$s.Currency}}</div>
+  </div>
+  <div class="tile">
+    <div class="tile-label">Precio mediano</div>
+    <div class="tile-value">{{money $s.PriceP50 $s.Currency}}</div>
+    <div class="tile-sub">p25 {{moneyShort $s.PriceP25 $s.Currency}} · p75 {{moneyShort $s.PriceP75 $s.Currency}}</div>
+  </div>
+  <div class="tile">
+    <div class="tile-label">Precio por m² mediano</div>
+    <div class="tile-value">{{if $s.M2Count}}{{money $s.M2P50 $s.Currency}}{{else}}–{{end}}</div>
+    <div class="tile-sub">{{if $s.M2Count}}p25 {{num $s.M2P25}} · p75 {{num $s.M2P75}}{{else}}sin superficie{{end}}</div>
+  </div>
+  {{else}}
+  <div class="tile tile-note">
+    <div class="tile-label">En {{$s.Currency}}</div>
+    <div class="tile-value">{{int $s.Count}}</div>
+    <div class="tile-sub">no entran en las medianas</div>
+  </div>
+  {{end}}{{else}}
+  <div class="tile tile-empty">No hay avisos activos con precio para este filtro.</div>
+  {{end}}
+</div>
+{{end}}
+
+{{/* Formulario de filtros (explorar / editar). Recibe la view. */}}
+{{define "filterform"}}{{$d := .Data}}{{$f := $d.Filter}}
+<form id="filters" class="filters" method="get" action="/explore"
+      hx-get="/explore" hx-target="#results" hx-push-url="true" hx-trigger="change delay:300ms, submit">
+  {{if $d.Search}}<input type="hidden" name="editar" value="{{$d.Search.ID}}">{{end}}
+  <div class="field">
+    <label for="f-op">Operación</label>
+    <select id="f-op" name="op" data-reload-form>
+      <option value="venta" {{if eq (print $f.Operation) "venta"}}selected{{end}}>Venta</option>
+      <option value="alquiler" {{if eq (print $f.Operation) "alquiler"}}selected{{end}}>Alquiler</option>
+      <option value="alquiler-temporal" {{if eq (print $f.Operation) "alquiler-temporal"}}selected{{end}}>Alquiler temporal</option>
+    </select>
+  </div>
+  <fieldset class="field">
+    <legend>Tipo</legend>
+    <div class="checks">
+      {{range $d.Facets.PropertyTypes}}
+      <label class="check"><input type="checkbox" name="tipo" value="{{.Value}}" {{if has $f.PropertyTypes .Value}}checked{{end}}> {{.Value}} <span class="muted">{{int .Count}}</span></label>
+      {{else}}<p class="muted">Todavía no hay avisos en la base para esta operación.</p>{{end}}
+    </div>
+  </fieldset>
+  <fieldset class="field">
+    <legend>Barrios</legend>
+    {{if gt (len $d.Facets.Neighborhoods) 8}}<input type="search" class="list-filter" placeholder="Filtrar barrios…" data-filter-list="barrios" aria-label="Filtrar barrios">{{end}}
+    <div class="checks checks-scroll" id="barrios">
+      {{range $d.Facets.Neighborhoods}}
+      <label class="check"><input type="checkbox" name="barrio" value="{{.Value}}" {{if has $f.Neighborhoods .Value}}checked{{end}}> {{.Value}} <span class="muted">{{int .Count}}</span></label>
+      {{end}}
+    </div>
+    <p class="hint">Sin marcar ninguno: todos los barrios cubiertos.</p>
+  </fieldset>
+  <div class="field-row">
+    <div class="field"><label for="f-amb">Ambientes</label><input id="f-amb" name="amb" value="{{rooms $f.Rooms}}" placeholder="2, 2-3, 3+" inputmode="text" size="6"></div>
+    <div class="field"><label for="f-dorm">Dormitorios</label><input id="f-dorm" name="dorm" value="{{rooms $f.Bedrooms}}" placeholder="1-2" size="6"></div>
+  </div>
+  <div class="field-row">
+    <div class="field"><label for="f-pmin">Precio desde</label><input id="f-pmin" name="pmin" value="{{fnum $f.PriceMin}}" inputmode="numeric" size="9"></div>
+    <div class="field"><label for="f-pmax">hasta</label><input id="f-pmax" name="pmax" value="{{fnum $f.PriceMax}}" inputmode="numeric" size="9"></div>
+    <div class="field"><label for="f-cur">Moneda</label>
+      <select id="f-cur" name="moneda">
+        <option value="">Auto</option>
+        <option value="USD" {{if eq (print $f.Currency) "USD"}}selected{{end}}>USD</option>
+        <option value="ARS" {{if eq (print $f.Currency) "ARS"}}selected{{end}}>ARS</option>
+      </select></div>
+  </div>
+  <div class="field-row">
+    <div class="field"><label for="f-m2min">m² desde</label><input id="f-m2min" name="m2min" value="{{fnum $f.AreaMin}}" inputmode="numeric" size="6"></div>
+    <div class="field"><label for="f-m2max">m² hasta</label><input id="f-m2max" name="m2max" value="{{fnum $f.AreaMax}}" inputmode="numeric" size="6"></div>
+  </div>
+  {{if $d.Facets.Amenities}}
+  <fieldset class="field">
+    <legend>Tiene todos</legend>
+    <div class="checks">
+      {{range $d.Facets.Amenities}}
+      <label class="check"><input type="checkbox" name="con" value="{{.Value}}" {{if has $f.AmenitiesAll .Value}}checked{{end}}> {{.Value}} <span class="muted">{{int .Count}}</span></label>
+      {{end}}
+    </div>
+  </fieldset>
+  <fieldset class="field">
+    <legend>Tiene al menos uno</legend>
+    <div class="checks">
+      {{range $d.Facets.Amenities}}
+      <label class="check"><input type="checkbox" name="con_alguno" value="{{.Value}}" {{if has $f.AmenitiesAny .Value}}checked{{end}}> {{.Value}}</label>
+      {{end}}
+    </div>
+    <p class="hint">Amenities de la ficha más los que menciona la descripción.</p>
+  </fieldset>
+  {{end}}
+  <label class="check"><input type="checkbox" name="emprend" value="1" {{if $f.IncludeDevelopments}}checked{{end}}> Incluir emprendimientos (precio "desde")</label>
+  <label class="check"><input type="checkbox" name="bajas" value="1" {{if $f.IncludeDelisted}}checked{{end}}> Incluir avisos dados de baja</label>
+  <noscript><button class="btn" type="submit">Ver resultados</button></noscript>
+</form>
+{{end}}
+
+{{/* Resultados: indicadores, pestañas, tabla o cambios. Recibe la view. */}}
+{{define "results"}}{{$d := .Data}}
+<div id="results" class="results">
+  {{if $d.Error}}<div class="alert alert-error" role="alert">{{$d.Error}}</div>{{end}}
+  {{if not $d.Stats}}{{if not $d.Rows}}{{if not $d.Error}}{{if eq $d.Base "/explore"}}{{if not ($d.Query.Get "op")}}
+  <p class="muted">Elegí los filtros a la izquierda para ver los avisos.</p>{{end}}{{end}}{{end}}{{end}}{{end}}
+  {{if or $d.Stats $d.Rows $d.Tab}}
+  {{template "stats" $d.Stats}}
+  {{if eq $d.Base "/explore"}}{{template "saveform" .}}{{end}}
+  {{template "evolution" .}}
+  {{$q := $d.Query}}
+  <nav class="tabs" aria-label="Vistas">
+    {{range $t := (list "avisos" "nuevos" "bajas" "precios")}}
+    <a href="{{$d.Base}}?{{query (set $q "tab" $t "dias" (print $d.Days))}}" hx-get="{{$d.Base}}?{{query (set $q "tab" $t "dias" (print $d.Days))}}"
+       hx-target="#results" hx-swap="outerHTML" hx-push-url="true" {{if eq $d.Tab $t}}aria-current="page"{{end}}>{{tabLabel $t}}</a>
+    {{end}}
+  </nav>
+  {{if eq $d.Tab "avisos"}}{{template "table" .}}{{else}}{{template "changes" .}}{{end}}
+  {{end}}
+</div>
+{{end}}
+
+{{/* Evolución semanal del filtro. Recibe la view. */}}
+{{define "evolution"}}{{$d := .Data}}{{$q := $d.Query}}{{$pts := $d.Series.WithData}}
+<section class="evolution" aria-labelledby="evo-title">
+  <div class="table-head">
+    <h2 id="evo-title">Evolución semanal</h2>
+    {{if ge (len $pts) 2}}
+    <div class="segmented" role="group" aria-label="Período">
+      {{range $n := (list 12 26 52)}}
+      <a href="{{$d.Base}}?{{query (set $q "tab" $d.Tab "semanas" (print $n))}}" hx-get="{{$d.Base}}?{{query (set $q "tab" $d.Tab "semanas" (print $n))}}"
+         hx-target="#results" hx-swap="outerHTML" hx-push-url="true" {{if eq $d.Weeks $n}}aria-current="true"{{end}}>{{$n}} sem.</a>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+  {{if $d.Charts}}
+  <div class="charts">
+    {{range $d.Charts}}
+    <figure class="chart"><figcaption>{{.Title}}</figcaption><canvas data-chart="{{json .}}" role="img" aria-label="{{.Title}}, por semana"></canvas></figure>
+    {{end}}
+  </div>
+  {{else}}
+  <p class="muted evolution-empty">{{if $pts}}La serie se arma semana a semana con los datos que llegan: por ahora hay {{len $pts}} {{if eq (len $pts) 1}}semana{{else}}semanas{{end}} con datos (desde el {{date (index $pts 0).Week}}). El gráfico aparece desde la segunda.{{else}}Todavía no hay datos para este filtro en la moneda {{$d.Series.Currency}}.{{end}}</p>
+  {{end}}
+</section>
+{{end}}
+
+{{define "saveform"}}{{$d := .Data}}
+{{if not $d.LoggedIn}}
+<div class="saveform saveform-anon">
+  <p class="muted">¿Querés seguir esta búsqueda? <a href="/login?next={{print "/explore?" (query $d.Query) | urlquery}}">Ingresá</a> o <a href="/signup?next={{print "/explore?" (query $d.Query) | urlquery}}">creá una cuenta</a> para guardarla y marcar avisos favoritos.</p>
+  <a class="btn btn-ghost btn-sm" href="/explore/export.csv?{{query $d.Query}}">Descargar CSV</a>
+</div>
+{{else}}
+<form class="saveform" method="post" action="{{if $d.Search}}/searches/{{$d.Search.ID}}{{else}}/searches{{end}}">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  {{range $k, $vs := $d.Query}}{{range $vs}}<input type="hidden" name="{{$k}}" value="{{.}}">{{end}}{{end}}
+  <label for="save-name" class="sr-only">Nombre de la búsqueda</label>
+  <input id="save-name" name="name" required maxlength="120" placeholder="Nombre, p. ej. Deptos venta Retiro"
+         value="{{if $d.Filter.Name}}{{$d.Filter.Name}}{{else if $d.Search}}{{$d.Search.Name}}{{end}}">
+  <button class="btn btn-primary" type="submit">{{if $d.Search}}Guardar cambios{{else}}Guardar búsqueda{{end}}</button>
+  <a class="btn btn-ghost" href="/explore/export.csv?{{query $d.Query}}">CSV</a>
+</form>
+{{end}}
+{{end}}
+
+{{/* Botón de favorito de una fila. Recibe starData (o la view, en el bloque). */}}
+{{define "star"}}
+{{if .LoggedIn}}<button type="button" class="star{{if .On}} star-on{{end}}" hx-post="/favoritos/toggle?aviso={{.ID}}" hx-swap="outerHTML"
+  aria-pressed="{{if .On}}true{{else}}false{{end}}" title="{{if .On}}En tus favoritos (clic para quitar){{else}}Guardar en favoritos{{end}}">{{if .On}}★{{else}}☆{{end}}<span class="sr-only"> favorito</span></button>
+{{else}}<a class="star" href="/login?next={{listingPath .ID}}" title="Ingresá para guardar favoritos">☆<span class="sr-only"> favorito</span></a>{{end}}
+{{end}}
+{{define "star-block"}}{{template "star" .Data}}{{end}}
+
+{{define "table"}}{{$d := .Data}}{{$q := $d.Query}}
+<div class="table-head">
+  <p class="muted">{{int $d.Total}} avisos · página {{$d.Page}} de {{$d.Pages}}</p>
+  <label class="sort">Orden
+    <select name="orden" hx-get="{{$d.Base}}?{{query (set $q "tab" "avisos")}}" hx-target="#results" hx-swap="outerHTML" hx-push-url="true">
+      {{range $o := (list "precio" "-precio" "m2" "-m2" "nuevos" "bajas-precio" "vistas" "vistas-dia" "vistas-suba")}}
+      <option value="{{$o}}" {{if eq (print $d.Sort) $o}}selected{{end}}>{{sortLabel $o}}</option>{{end}}
+    </select>
+  </label>
+</div>
+<div class="table-wrap">
+<table class="data">
+  <thead><tr>
+    <th scope="col">Aviso</th><th scope="col">Barrio</th><th scope="col" class="num">Precio</th>
+    <th scope="col" class="num">m²</th><th scope="col" class="num">Precio/m²</th><th scope="col" class="num">Amb.</th>
+    <th scope="col" class="num">Cambio</th><th scope="col" class="num">Vistas</th><th scope="col">En la base desde</th>
+  </tr></thead>
+  <tbody>
+  {{range $d.Rows}}
+  <tr{{if .DelistedAt}} class="row-delisted"{{end}}>
+    <td class="cell-title">
+      {{template "star" (star .ID (index $d.Marked .ID) $d.LoggedIn)}}
+      {{if .Photo}}<img src="{{.Photo}}" alt="" loading="lazy" width="64" height="48" class="thumb">{{else}}<span class="thumb thumb-empty" aria-hidden="true"></span>{{end}}
+      <span><a href="{{listingPath .ID}}">{{truncate .Title 70}}</a>
+      <span class="muted small">{{.Address}}{{if .DelistedAt}} · <strong>baja {{dateptr .DelistedAt}}</strong>{{end}}</span></span>
+    </td>
+    <td>{{.Neighborhood}}</td>
+    <td class="num">{{money .Price .Currency}}</td>
+    <td class="num">{{if .AreaM2}}{{num .AreaM2}}{{else}}–{{end}}</td>
+    <td class="num">{{if .PricePerM2}}{{num .PricePerM2}}{{else}}–{{end}}</td>
+    <td class="num">{{if .Rooms}}{{.Rooms}}{{else}}–{{end}}</td>
+    <td class="num">{{$c := .PriceChangePct}}{{if lt $c 0.0}}<span class="down">{{pct $c}}</span>{{else if gt $c 0.0}}<span class="up">{{pct $c}}</span>{{else}}<span class="muted">–</span>{{end}}</td>
+    {{template "views-cells" .}}
+    <td>{{date .FirstSeenAt}}</td>
+  </tr>
+  {{else}}
+  <tr><td colspan="9" class="empty">Ningún aviso cumple el filtro.</td></tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{if gt $d.Pages 1}}
+<nav class="pager" aria-label="Páginas">
+  {{if gt $d.Page 1}}<a class="btn btn-ghost" href="{{$d.Base}}?{{query (set $q "tab" "avisos" "orden" (print $d.Sort) "pagina" (print (sub $d.Page 1)))}}"
+     hx-get="{{$d.Base}}?{{query (set $q "tab" "avisos" "orden" (print $d.Sort) "pagina" (print (sub $d.Page 1)))}}" hx-target="#results" hx-swap="outerHTML" hx-push-url="true">← Anterior</a>{{end}}
+  {{if lt $d.Page $d.Pages}}<a class="btn btn-ghost" href="{{$d.Base}}?{{query (set $q "tab" "avisos" "orden" (print $d.Sort) "pagina" (print (add $d.Page 1)))}}"
+     hx-get="{{$d.Base}}?{{query (set $q "tab" "avisos" "orden" (print $d.Sort) "pagina" (print (add $d.Page 1)))}}" hx-target="#results" hx-swap="outerHTML" hx-push-url="true">Siguiente →</a>{{end}}
+</nav>
+{{end}}
+{{end}}
+
+{{/* Celda de vistas de una fila (ListingRow): el total y, debajo, el ritmo
+   (vistas por día publicado) y la suba desde la medición anterior. */}}
+{{define "views-cells"}}
+<td class="num">{{if .Views}}{{int (deref .Views)}}
+  <span class="sub">{{with perDay .}}{{.}}/día{{end}}{{with viewsGain .}} · {{.}}{{end}}</span>
+  {{else}}<span class="muted" title="Sin medir: las vistas se leen de la ficha en las zonas que lo tienen activado o en avisos en favoritos">–</span>{{end}}</td>
+{{end}}
+
+{{define "changes"}}{{$d := .Data}}{{$q := $d.Query}}
+<div class="table-head">
+  <p class="muted">Desde el {{date $d.Changes.Since}}</p>
+  <div class="segmented" role="group" aria-label="Período">
+    {{range $n := (list 7 30 90)}}
+    <a href="{{$d.Base}}?{{query (set $q "tab" $d.Tab "dias" (print $n))}}" hx-get="{{$d.Base}}?{{query (set $q "tab" $d.Tab "dias" (print $n))}}"
+       hx-target="#results" hx-swap="outerHTML" hx-push-url="true" {{if eq $d.Days $n}}aria-current="true"{{end}}>{{$n}} días</a>
+    {{end}}
+  </div>
+</div>
+{{if eq $d.Tab "precios"}}
+<div class="table-wrap"><table class="data">
+  <thead><tr><th scope="col">Aviso</th><th scope="col">Barrio</th><th scope="col" class="num">Antes</th><th scope="col" class="num">Ahora</th><th scope="col" class="num">Cambio</th><th scope="col">Fecha</th></tr></thead>
+  <tbody>
+  {{range $d.Changes.PriceChanges}}
+  <tr><td><a href="{{listingPath .ID}}">{{truncate .Title 70}}</a></td><td>{{.Neighborhood}}</td>
+      <td class="num">{{money .Previous .Currency}}</td><td class="num">{{money .Current .Currency}}</td>
+      <td class="num">{{$p := .Pct}}<span class="{{if lt $p 0.0}}down{{else}}up{{end}}">{{pct $p}}</span></td><td>{{date .At}}</td></tr>
+  {{else}}<tr><td colspan="6" class="empty">Sin cambios de precio en el período.</td></tr>{{end}}
+  </tbody></table></div>
+{{else}}
+{{$list := $d.Changes.New}}{{if eq $d.Tab "bajas"}}{{$list = $d.Changes.Delisted}}{{end}}
+<div class="table-wrap"><table class="data">
+  <thead><tr><th scope="col">Aviso</th><th scope="col">Barrio</th><th scope="col" class="num">Precio</th><th scope="col">{{if eq $d.Tab "bajas"}}Baja{{else}}Apareció{{end}}</th></tr></thead>
+  <tbody>
+  {{range $list}}
+  <tr><td><a href="{{listingPath .ID}}">{{truncate .Title 80}}</a></td><td>{{.Neighborhood}}</td><td class="num">{{money .Price .Currency}}</td><td>{{date .At}}</td></tr>
+  {{else}}<tr><td colspan="4" class="empty">{{if eq $d.Tab "bajas"}}Sin bajas en el período.{{else}}Sin avisos nuevos en el período (la primera vuelta de cada zona es la línea de base).{{end}}</td></tr>{{end}}
+  </tbody></table></div>
+{{end}}
+{{end}}
+
+{{define "jobs-table"}}{{$d := .Data}}
+<div id="jobs" hx-get="/admin/jobs" hx-trigger="every 5s" hx-swap="outerHTML">
+  <p class="muted">{{$d.Running}} corriendo · {{$d.Queued}} en cola · actualizado {{datetime $d.Now}}</p>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th scope="col">Job</th><th scope="col">Unidad</th><th scope="col">Estado</th><th scope="col" class="num">Intento</th>
+      <th scope="col" class="num">Páginas</th><th scope="col" class="num">Avisos nuevos</th><th scope="col" class="num">Bajas</th>
+      <th scope="col">Inicio</th><th scope="col">Pedido por</th><th scope="col">Detalle</th></tr></thead>
+    <tbody>
+    {{range $d.Jobs}}
+    <tr><td>{{.ID}}</td><td class="mono small">{{.UnitKey}}</td>
+      <td><span class="badge badge-{{.Status}}">{{statusLabel .Status}}</span></td>
+      <td class="num">{{.Attempts}}</td>
+      <td class="num">{{if .Result}}{{.Result.Pages}}{{else}}–{{end}}</td>
+      <td class="num">{{if .Result}}{{int .Result.Listings}}{{else}}–{{end}}</td>
+      <td class="num">{{if .Result}}{{.Result.Delisted}}{{else}}–{{end}}</td>
+      <td>{{dateptr .StartedAt}}</td><td class="small">{{.RequestedBy}}</td>
+      <td class="small">{{if .Error}}<span class="err">{{truncate .Error 140}}</span>{{else if .Result}}{{if .Result.Complete}}vuelta completa{{else if .Result.Finished}}vuelta incompleta{{else if .Result.Resumed}}retomada{{end}}{{end}}</td></tr>
+    {{else}}<tr><td colspan="10" class="empty">Todavía no hay jobs.</td></tr>{{end}}
+    </tbody></table></div>
+</div>
+{{end}}
