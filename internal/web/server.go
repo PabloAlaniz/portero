@@ -9,11 +9,13 @@ import (
 	"crypto/subtle"
 	"embed"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -59,6 +61,10 @@ type Deps struct {
 	Contributions *usecase.Contributions
 	// Freshness alimenta /zonas: qué zonas están al día (nil = sin página).
 	Freshness ports.FreshnessQuery
+	// TagManagerID es el contenedor de Google Tag Manager (GTM-XXXXXXX) que
+	// cargan las páginas para medir visitas. Vacío = sin medición: no se
+	// carga ningún script de terceros.
+	TagManagerID string
 }
 
 // Server es la aplicación web.
@@ -77,6 +83,8 @@ type Server struct {
 	csp           string // ver contentSecurityPolicy
 }
 
+var tagManagerIDRe = regexp.MustCompile(`^GTM-[A-Z0-9]{4,12}$`)
+
 // New arma el servidor y parsea los templates.
 func New(d Deps) (*Server, error) {
 	if len(d.Sources) > 0 {
@@ -89,6 +97,9 @@ func New(d Deps) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	if d.TagManagerID != "" && !tagManagerIDRe.MatchString(d.TagManagerID) {
+		return nil, fmt.Errorf("contenedor de Tag Manager inválido %q: se espera GTM-XXXXXXX", d.TagManagerID)
+	}
 	s := &Server{
 		d: d, pages: pages, mux: http.NewServeMux(),
 		limiter: newLoginLimiter(10, 15*time.Minute),
@@ -97,7 +108,7 @@ func New(d Deps) (*Server, error) {
 		contribSignups: newLoginLimiter(5, time.Hour),
 		contribUploads: newLoginLimiter(120, time.Hour),
 		contribIngest:  make(chan struct{}, maxConcurrentContributions),
-		csp:            contentSecurityPolicy(d.Sources),
+		csp:            contentSecurityPolicy(d.Sources, d.TagManagerID != ""),
 	}
 	s.routes()
 	return s, nil
@@ -296,8 +307,18 @@ func (s *Server) requireAdmin(next http.Handler) http.Handler {
 // CDN de cada fuente y de ningún otro lado: los avisos pueden llegar por un
 // aporte, y una imagen de un host cualquiera serviría para registrar a
 // quienes visitan la web.
-func contentSecurityPolicy(sources []ports.SourceInfo) string {
+//
+// Con Tag Manager (analytics) se suman solo los hosts de Google que usa la
+// etiqueta de Analytics. Los scripts inline siguen prohibidos: las etiquetas
+// de HTML personalizado del contenedor no corren.
+func contentSecurityPolicy(sources []ports.SourceInfo, analytics bool) string {
 	img := []string{"'self'", "data:"}
+	script, connect := "'self'", "'self'"
+	if analytics {
+		img = append(img, "https://*.google-analytics.com", "https://*.googletagmanager.com")
+		script += " https://*.googletagmanager.com"
+		connect += " https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com"
+	}
 	for _, src := range sources {
 		for _, h := range src.PhotoHosts {
 			if h = strings.ToLower(strings.TrimSpace(h)); h != "" && !strings.ContainsAny(h, " ;,'\"/") {
@@ -306,7 +327,8 @@ func contentSecurityPolicy(sources []ports.SourceInfo) string {
 		}
 	}
 	return "default-src 'self'; img-src " + strings.Join(img, " ") + "; " +
-		"style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+		"style-src 'self'; script-src " + script + "; connect-src " + connect +
+		"; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 }
 
 func (s *Server) securityHeaders(next http.Handler) http.Handler {

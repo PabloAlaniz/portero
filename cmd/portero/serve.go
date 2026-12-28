@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -23,10 +24,14 @@ import (
 	"github.com/pabloalaniz/portero/internal/web"
 )
 
+// tagManagerEnv: contenedor de Google Tag Manager de la web (opcional).
+const tagManagerEnv = "PORTERO_TAG_MANAGER_ID"
+
 type serveFlags struct {
 	db                     string
 	addr                   string
 	trustProxy             bool
+	tagManager             string
 	signup                 bool
 	contributions          bool
 	spotChecks             int
@@ -70,6 +75,8 @@ Cada worker tiene su propio fetcher; con más de uno conviene usar proxies.`,
 		"avisos de cada aporte, elegidos al azar, que se verifican bajando su ficha del sitio real (0 = no verificar)")
 	fl.DurationVar(&f.sitemapEvery, "sitemap-every", 12*time.Hour, "leer el sitemap de avisos de la fuente cada tanto (~3 pedidos; 0 = nunca)")
 	fl.BoolVar(&f.trustProxy, "trust-proxy", false, "tomar la IP del cliente de X-Forwarded-For (detrás de un reverse proxy)")
+	fl.StringVar(&f.tagManager, "tag-manager", os.Getenv(tagManagerEnv),
+		"contenedor de Google Tag Manager (GTM-XXXXXXX) para medir visitas de la web (default: "+tagManagerEnv+"; vacío = sin medición)")
 	fl.IntVar(&f.workers, "workers", 1, "workers de crawl en paralelo (0 = solo web)")
 	fl.BoolVar(&f.once, "once", false, "encolar lo vencido, vaciar la cola y salir")
 	fl.IntVar(&f.maxPagesPerSearch, "max-pages-per-search", 0, "páginas por sub-búsqueda antes de partir por precio (0 = el tope de cada fuente)")
@@ -248,6 +255,7 @@ func newWebServer(ctx context.Context, g *globalFlags, db *pgstore.DB, logger *s
 		Compare:  usecase.NewCompare(fetch.Deps, db),
 		Listings: db, Coverage: db, Jobs: db, Health: db.Ping, Clock: clock, Logger: logger,
 		TrustProxy: f.trustProxy, SignupClosed: !f.signup, Contributions: contrib, Freshness: db,
+		TagManagerID: strings.TrimSpace(f.tagManager),
 	})
 	if err != nil {
 		return nil, err

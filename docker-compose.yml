@@ -46,6 +46,7 @@ services:
       PORTERO_DATABASE_URL: postgres://portero:${PORTERO_DB_PASSWORD}@db:5432/portero?sslmode=disable
       PORTERO_ALERT_TELEGRAM_TOKEN: ${PORTERO_ALERT_TELEGRAM_TOKEN:-}
       PORTERO_ALERT_TELEGRAM_CHAT: ${PORTERO_ALERT_TELEGRAM_CHAT:-}
+      PORTERO_TAG_MANAGER_ID: ${PORTERO_TAG_MANAGER_ID:-}
     command: ["serve", "--addr", ":8080", "--workers", "1", "--backup-dir", "/backups"]
     ports:
       - "127.0.0.1:${PORTERO_PORT:-8080}:8080"

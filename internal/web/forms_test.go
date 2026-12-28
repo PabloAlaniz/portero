@@ -105,7 +105,7 @@ func TestContentSecurityPolicyPhotoHosts(t *testing.T) {
 	csp := contentSecurityPolicy([]ports.SourceInfo{
 		{ID: "a", PhotoHosts: []string{"cdn-a.test", " CDN-B.test "}},
 		{ID: "b", PhotoHosts: []string{"malo.test; script-src *", ""}},
-	})
+	}, false)
 	want := "img-src 'self' data: https://cdn-a.test https://*.cdn-a.test https://cdn-b.test https://*.cdn-b.test;"
 	if !strings.Contains(csp, want) {
 		t.Errorf("CSP = %q, want que contenga %q", csp, want)

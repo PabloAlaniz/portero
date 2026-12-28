@@ -15,6 +15,9 @@ release en GitHub las arma goreleaser a partir de ellos.
   fichas con características, expensas y ubicación, `--url` y partición por
   precio. La fuente usa la librería `mercadolibre-scraper/go`. Ver
   [docs/fuentes.md](docs/fuentes.md).
+- `portero serve --tag-manager GTM-XXXXXXX` (o `PORTERO_TAG_MANAGER_ID`):
+  medición de visitas de la web pública con Google Tag Manager. Apagado por
+  defecto; sin contenedor la web no carga scripts de terceros.
 
 ## [0.1.2] - 2026-12-27
 
