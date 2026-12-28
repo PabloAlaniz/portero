@@ -32,17 +32,46 @@ var locationAliases = map[string]string{
 	"caba": "capital-federal", "ciudad-de-buenos-aires": "capital-federal",
 	"villa-general-mitre": "villa-gral-mitre", "la-paternal": "paternal",
 	"boca": "la-boca", "montserrat": "monserrat",
+	"gba-norte": "bsas-gba-norte", "gba-oeste": "bsas-gba-oeste", "gba-sur": "bsas-gba-sur",
+	"costa-atlantica": "bsas-costa-atlantica",
 }
 
-// locations lleva el nombre de una ubicación ("palermo") a su ruta en el
-// sitio ("capital-federal/palermo"), con las que conoce la librería.
-var locations = func() map[string]string {
-	m := map[string]string{}
+// locations lleva el nombre de una ubicación ("palermo", "tigre", "cordoba")
+// a sus rutas en el sitio ("capital-federal/palermo", "bsas-gba-norte/tigre",
+// "cordoba"), con las que conoce la librería. Un nombre puede estar en más
+// de una zona.
+var locations = func() map[string][]string {
+	m := map[string][]string{}
 	for _, path := range inmuebles.Locations() {
-		m[path[strings.LastIndex(path, "/")+1:]] = path
+		name := path[strings.LastIndex(path, "/")+1:]
+		m[name] = append(m[name], path)
 	}
 	return m
 }()
+
+const capitalFederal = "capital-federal/"
+
+// locationPath resuelve el nombre de una ubicación. Si varias zonas lo usan,
+// gana la zona que se llama así ("cordoba" es la provincia) y después el
+// barrio de Capital Federal; si no, la búsqueda es ambigua.
+func locationPath(name string) (string, error) {
+	if alias, ok := locationAliases[name]; ok {
+		name = alias
+	}
+	paths := locations[name]
+	switch len(paths) {
+	case 0:
+		return "", invalid("ubicación %q: no está entre las que conoce la librería (pegá la URL de la búsqueda con --url)", name)
+	case 1:
+		return paths[0], nil
+	}
+	for _, p := range paths {
+		if p == name || p == capitalFederal+name {
+			return p, nil
+		}
+	}
+	return "", invalid("ubicación %q: hay varias (%s); pegá la URL de la búsqueda con --url", name, strings.Join(paths, ", "))
+}
 
 func invalid(format string, a ...any) error {
 	return fmt.Errorf("%w: %s: %s", domain.ErrInvalidQuery, Name, fmt.Sprintf(format, a...))
@@ -82,12 +111,9 @@ func libraryQuery(q domain.SearchQuery, sort string) (inmuebles.Query, error) {
 	}
 	out.PropertyType = typ
 	if q.Location != "" {
-		name := q.Location
-		if alias, ok := locationAliases[name]; ok {
-			name = alias
-		}
-		if out.Location, ok = locations[name]; !ok {
-			return out, invalid("ubicación %q: se conocen capital-federal y sus barrios (para otra zona, pegá la URL de la búsqueda con --url)", q.Location)
+		var err error
+		if out.Location, err = locationPath(q.Location); err != nil {
+			return out, err
 		}
 	}
 	var err error

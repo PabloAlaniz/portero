@@ -146,6 +146,15 @@ func (s *Source) ListingID(rawURL string) (string, bool) {
 // relativa a él.
 func (s *Source) Owns(rawURL string) bool { return s.site.toSite(rawURL) != "" }
 
+// Blocked implementa ports.BlockDetector: el sitio manda los pedidos que no
+// quiere responder a una página de verificación (inicio de sesión o captcha).
+func (s *Source) Blocked(finalURL string) (string, bool) {
+	if !inmuebles.IsVerificationURL(s.site.toSite(finalURL)) {
+		return "", false
+	}
+	return "el sitio pidió una verificación en vez de responder", true
+}
+
 // ParseListingPage implementa ports.Source.
 func (s *Source) ParseListingPage(body []byte, pageURL string) (domain.SearchResultPage, error) {
 	page, err := s.reader.ParseListingPage(body, s.site.toSite(pageURL))

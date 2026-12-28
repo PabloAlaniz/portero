@@ -84,6 +84,12 @@ func TestSearchURL(t *testing.T) {
 			1,
 			"/alquiler/_PriceRange_0ARS-800000ARS_NoIndex_True",
 		},
+		// Fuera de Capital Federal: una ciudad, una zona y un nombre que se
+		// repite en otras zonas (gana el barrio de Capital Federal).
+		{domain.SearchQuery{Operation: domain.OperationSale, PropertyType: "casas", Location: "tigre"}, 1, "/casas/venta/bsas-gba-norte/tigre/"},
+		{domain.SearchQuery{Operation: domain.OperationSale, PropertyType: "ph", Location: "cordoba"}, 1, "/ph/venta/cordoba/"},
+		{domain.SearchQuery{Operation: domain.OperationSale, Location: "gba-norte"}, 1, "/venta/bsas-gba-norte/"},
+		{domain.SearchQuery{Operation: domain.OperationRent, Location: "belgrano"}, 1, "/alquiler/capital-federal/belgrano/"},
 		{
 			domain.SearchQuery{Native: "departamentos/alquiler/capital-federal/palermo/_PriceRange_0ARS-800000ARS", Sort: domain.SortPriceDesc},
 			2,
@@ -98,7 +104,8 @@ func TestSearchURL(t *testing.T) {
 	}
 	age := 5
 	for _, q := range []domain.SearchQuery{
-		{Operation: domain.OperationRent, Location: "tigre"},
+		{Operation: domain.OperationRent, Location: "atlantida"}, // no la conoce
+		{Operation: domain.OperationRent, Location: "la-plata"},  // está en dos zonas
 		{Operation: domain.OperationRent, PropertyType: "cocheras"},
 		{Operation: domain.OperationRent, Sort: domain.SortNewest},
 		{Operation: domain.OperationRent, Rooms: &domain.RoomsRange{Min: 2, Max: 3}},
@@ -257,6 +264,33 @@ func TestParseDetail(t *testing.T) {
 	for _, ph := range l.Photos {
 		if !src.Info().OwnsPhoto(ph) {
 			t.Errorf("foto ajena: %s", ph)
+		}
+	}
+}
+
+// TestBlocked: la página de verificación de cuenta es un bloqueo, no otra
+// búsqueda.
+func TestBlocked(t *testing.T) {
+	src, err := mercadolibre.New("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, wall := range []string{
+		"https://www.mercadolibre.com.ar/gz/account-verification?go=https%3A%2F%2Finmuebles.mercadolibre.com.ar%2Fdepartamentos%2Falquiler&tid=x",
+		"https://www.mercadolibre.com.ar/captcha/wall/web-risk-verification?go_url=https%3A%2F%2Finmuebles.mercadolibre.com.ar%2Fph%2Fventa%2F&tid=x",
+	} {
+		if reason, ok := src.Blocked(wall); !ok || reason == "" {
+			t.Errorf("Blocked(%q) = %q, %v", wall, reason, ok)
+		}
+	}
+	for _, u := range []string{
+		"https://inmuebles.mercadolibre.com.ar/departamentos/alquiler/capital-federal/palermo/",
+		"https://inmueble.mercadolibre.com.ar/MLA-2293165695-_JM",
+		"https://www.otro.test/gz/account-verification",
+		"",
+	} {
+		if _, ok := src.Blocked(u); ok {
+			t.Errorf("Blocked(%q) = true", u)
 		}
 	}
 }

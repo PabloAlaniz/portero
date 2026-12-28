@@ -527,8 +527,8 @@ github.com/otiai10/curr v0.0.0-20150429015615-9b4961190c95/go.mod h1:9qAhocn7zKJ
 github.com/otiai10/curr v1.0.0/go.mod h1:LskTG5wDwr8Rs+nNQ+1LlxRjAtTZZjtJW4rMXl6j4vs=
 github.com/otiai10/mint v1.3.0/go.mod h1:F5AjcsTsWUqX+Na9fpHb52P8pcRX2CI6A3ctIT91xUo=
 github.com/otiai10/mint v1.3.1/go.mod h1:/yxELlJQ0ufhjUwhshSj+wFjZ78CnZ48/1wtmBH1OTc=
-github.com/pabloalaniz/mercadolibre-scraper/go v0.3.0 h1:ge5Vq7ialuNtjJkqusdQQ0vZrbO9U0Z2cphUqFoNE7E=
-github.com/pabloalaniz/mercadolibre-scraper/go v0.3.0/go.mod h1:mItexx1BY2zW5wzr8Bw7zkWKFZoR/iWteC6Z0iP/uVI=
+github.com/pabloalaniz/mercadolibre-scraper/go v0.4.0 h1:l8RCuNYOSF655VJ1j0Og9SvqqN9tZy1cHdM553/2EaY=
+github.com/pabloalaniz/mercadolibre-scraper/go v0.4.0/go.mod h1:mItexx1BY2zW5wzr8Bw7zkWKFZoR/iWteC6Z0iP/uVI=
 github.com/parquet-go/bitpack v1.0.0 h1:AUqzlKzPPXf2bCdjfj4sTeacrUwsT7NlcYDMUQxPcQA=
 github.com/parquet-go/bitpack v1.0.0/go.mod h1:XnVk9TH+O40eOOmvpAVZ7K2ocQFrQwysLMnc6M/8lgs=
 github.com/parquet-go/jsonlite v1.0.0 h1:87QNdi56wOfsE5bdgas0vRzHPxfJgzrXGml1zZdd7VU=

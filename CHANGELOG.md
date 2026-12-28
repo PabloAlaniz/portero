@@ -8,6 +8,14 @@ release en GitHub las arma goreleaser a partir de ellos.
 
 ## Sin publicar
 
+### Agregado
+
+- MercadoLibre: búsquedas por ubicación en todo el país (zonas y ciudades:
+  `--location tigre`, `cordoba`, `villa-carlos-paz`…), no solo en Capital
+  Federal.
+- MercadoLibre: si la página llega sin sus datos embebidos, el listado se lee
+  de las tarjetas (tercera capa de respaldo de la librería).
+
 ### Cambiado
 
 - Aportes: una corrida se sube en partes de 500 avisos mientras avanza, en
@@ -16,6 +24,10 @@ release en GitHub las arma goreleaser a partir de ellos.
 
 ### Corregido
 
+- MercadoLibre: cuando el sitio manda un pedido a una página de verificación
+  (inicio de sesión desde IPs de datacenter, o captcha después de muchos
+  pedidos seguidos), se informa como bloqueo anti-bot (`doctor` sale con
+  código 3) y no como un error genérico.
 - Aportes: una corrida cortada de golpe (proceso matado, corte de luz) ya no
   pierde lo que había leído: se rescata como aporte incompleto.
 - Web: los avisos de una corrida que llega en varias partes no se cuentan

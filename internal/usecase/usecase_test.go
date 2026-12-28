@@ -223,6 +223,29 @@ func TestSearchDetectsRedirect(t *testing.T) {
 	}
 }
 
+// blockingSource es una fuente que reconoce su página de bloqueo.
+type blockingSource struct{ ports.Source }
+
+func (blockingSource) Blocked(finalURL string) (string, bool) {
+	return "verificación", strings.Contains(finalURL, "/verificacion")
+}
+
+// Un pedido que termina en la página de bloqueo de la fuente es un challenge
+// (se reintenta y se informa como bloqueo), no una redirección.
+func TestSearchDetectsBlockPage(t *testing.T) {
+	f := &funcFetcher{fn: func(u string, _ int) (*ports.FetchResponse, error) {
+		r, _ := ok(u, domain.SearchResultPage{})
+		r.FinalURL = "https://www.portal.test/verificacion?go=x"
+		return r, nil
+	}}
+	d := deps(f, &sleeper{})
+	d.Sources = sourcetest.Catalog{blockingSource{newFakeSource(jsonParser{}, detailParser{})}}
+	_, err := usecase.NewSearchListings(d, nil).Execute(context.Background(), usecase.SearchInput{Query: palermo})
+	if !ports.IsChallenge(err) || errors.Is(err, usecase.ErrRedirected) {
+		t.Errorf("err=%v", err)
+	}
+}
+
 // --- Crawl -----------------------------------------------------------------
 
 // fakeSite simula una búsqueda grande (10 páginas) que entra en 2 páginas al
