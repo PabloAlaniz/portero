@@ -194,6 +194,9 @@ func newRootCmd() *cobra.Command {
 		}
 		return nil
 	}
+	root.PersistentPostRun = func(cmd *cobra.Command, _ []string) {
+		updateNotice(cmd.Context(), root.ErrOrStderr(), cmd.Name(), version, latestRelease)
+	}
 	root.AddCommand(newSearchCmd(g), newCrawlCmd(g), newDetailCmd(g), newFetchersCmd(), newVersionCmd(), newDoctorCmd(g), newDiffCmd(), newStatsCmd(), newWatchCmd(g), newNotifiersCmd(), newFetchCmd(g), newMigrateCmd(), newCoverageCmd(g), newServeCmd(g), newCompareCmd(g), newUserCmd(), newAlertCmd(), newContributeCmd(g), newLocalAppCmd(g), newSourcesCmd(g))
 	return root
 }

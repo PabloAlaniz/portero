@@ -39,6 +39,13 @@ func TestSearchURL(t *testing.T) {
 	}
 	if _, err := b.SearchURL(domain.SearchQuery{}, 1); err == nil {
 		t.Error("query inválida debería fallar")
+	} // Barrios cuyo nombre habitual no es el slug del sitio.
+	for in, want := range map[string]string{"paternal": "la-paternal", "boca": "la-boca", "nueva-pompeya": "pompeya", "la-boca": "la-boca"} {
+		q.Location = in
+		got, err := b.SearchURL(q, 1)
+		if wantURL := "https://www.portal.test/departamentos-alquiler-" + want + "-orden-precio-ascendente.html"; err != nil || got != wantURL {
+			t.Errorf("ubicación %q: %q, %v; quiero %q", in, got, err, wantURL)
+		}
 	}
 }
 

@@ -6,7 +6,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 (`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`); las notas de cada
 release en GitHub las arma goreleaser a partir de ellos.
 
-## Sin publicar
+## [0.3.0] - 2026-12-28
 
 ### Agregado
 
@@ -15,6 +15,9 @@ release en GitHub las arma goreleaser a partir de ellos.
   Federal.
 - MercadoLibre: si la página llega sin sus datos embebidos, el listado se lee
   de las tarjetas (tercera capa de respaldo de la librería).
+- La CLI avisa al terminar `search`, `crawl`, `detail` y `doctor` si hay una
+  versión publicada más nueva que la instalada. Consulta a lo sumo una vez
+  por día y se apaga con `PORTERO_NO_UPDATE_CHECK=1`.
 
 ### Cambiado
 
@@ -24,6 +27,9 @@ release en GitHub las arma goreleaser a partir de ellos.
 
 ### Corregido
 
+- Zonaprop: `--location paternal`, `boca` y `nueva-pompeya` no devolvían
+  avisos; ahora se traducen al nombre que usa el sitio (`la-paternal`,
+  `la-boca`, `pompeya`).
 - MercadoLibre: cuando el sitio manda un pedido a una página de verificación
   (inicio de sesión desde IPs de datacenter, o captcha después de muchos
   pedidos seguidos), se informa como bloqueo anti-bot (`doctor` sale con
