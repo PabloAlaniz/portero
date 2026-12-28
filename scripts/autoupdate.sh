@@ -3,8 +3,8 @@
 #
 # Pensado para un timer (ver scripts/systemd/): pregunta a GitHub cuál es el
 # último release y, si es más nuevo que el instalado, hace un backup, baja la
-# imagen de ese tag, levanta la app y verifica /healthz. Si la app no
-# responde, vuelve a la imagen anterior. Si no hay nada nuevo, termina sin
+# imagen de ese tag, levanta la app y verifica /healthz y las páginas
+# públicas. Si algo no responde, vuelve a la imagen anterior. Si no hay nada nuevo, termina sin
 # tocar nada. Nadie entra al servidor: es el servidor el que sale a preguntar.
 #
 # Variables (todas opcionales):
@@ -68,6 +68,20 @@ healthy() {
 	return 1
 }
 
+# pages_ok pide las páginas públicas que consultan la base: /healthz solo
+# dice que el proceso está arriba, no que las consultas siguen andando con
+# los datos reales (una página puede dar 500 con la app "sana").
+pages_ok() {
+	local path
+	for path in / /estadisticas /barrios; do
+		if ! curl -fs --max-time 30 -o /dev/null "http://127.0.0.1:$port$path"; then
+			failed_page=$path
+			return 1
+		fi
+	done
+	return 0
+}
+
 log "hay release nuevo: ${current:-ninguno} -> $tag"
 
 # La imagen puede tardar unos minutos en aparecer después del release: si
@@ -96,7 +110,8 @@ rsync -a --delete "$tmp/src/scripts/" scripts/
 rsync -a --delete "$tmp/src/examples/" examples/
 
 set_image "$new_image"
-if docker compose up -d --no-build app >/dev/null 2>&1 && healthy; then
+failed_page=/healthz
+if docker compose up -d --no-build app >/dev/null 2>&1 && healthy && pages_ok; then
 	echo "$tag" >.release
 	# Quedan la imagen nueva y la anterior; el resto se borra.
 	docker images "$image_repo" --format '{{.Repository}}:{{.Tag}}' |
@@ -106,7 +121,7 @@ if docker compose up -d --no-build app >/dev/null 2>&1 && healthy; then
 	exit 0
 fi
 
-log "FALLÓ $tag: la app no responde en /healthz; vuelvo a ${old_image:-la imagen anterior}"
+log "FALLÓ $tag: la app no responde bien en $failed_page; vuelvo a ${old_image:-la imagen anterior}"
 cp "$tmp/prev/docker-compose.yml" docker-compose.yml
 set_image "$old_image"
 if docker compose up -d --no-build app >/dev/null 2>&1 && healthy; then

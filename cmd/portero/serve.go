@@ -16,6 +16,7 @@ import (
 	"github.com/pabloalaniz/portero/internal/adapters/backup"
 	"github.com/pabloalaniz/portero/internal/adapters/passwords"
 	"github.com/pabloalaniz/portero/internal/adapters/store/pgstore"
+	"github.com/pabloalaniz/portero/internal/adapters/store/querycache"
 	"github.com/pabloalaniz/portero/internal/adapters/timing"
 	"github.com/pabloalaniz/portero/internal/app"
 	"github.com/pabloalaniz/portero/internal/domain"
@@ -253,7 +254,7 @@ func newWebServer(ctx context.Context, g *globalFlags, db *pgstore.DB, logger *s
 		Sources: sourceInfos(fetch.Deps.Sources),
 		Auth:    auth, Searches: usecase.NewSavedSearches(db, clock), Favorites: usecase.NewFavorites(db, clock),
 		Compare:  usecase.NewCompare(fetch.Deps, db),
-		Listings: db, Coverage: db, Jobs: db, Health: db.Ping, Clock: clock, Logger: logger,
+		Listings: querycache.New(db, 0, clock.Now), Coverage: db, Jobs: db, Health: db.Ping, Clock: clock, Logger: logger,
 		TrustProxy: f.trustProxy, SignupClosed: !f.signup, Contributions: contrib, Freshness: db,
 		TagManagerID: strings.TrimSpace(f.tagManager),
 	})

@@ -48,6 +48,12 @@ func ConnectNoMigrate(ctx context.Context, dsn string) (*DB, error) {
 	if _, set := cfg.ConnConfig.RuntimeParams["statement_timeout"]; !set {
 		cfg.ConnConfig.RuntimeParams["statement_timeout"] = "10s"
 	}
+	// Sin JIT: las consultas agregadas de la web tienen planes "caros" que lo
+	// disparan, y compilar tarda más que lo que ahorra (la mitad del tiempo
+	// de una serie semanal sobre decenas de miles de avisos).
+	if _, set := cfg.ConnConfig.RuntimeParams["jit"]; !set {
+		cfg.ConnConfig.RuntimeParams["jit"] = "off"
+	}
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, fmt.Errorf("abriendo el pool de postgres: %w", err)

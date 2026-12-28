@@ -6,6 +6,28 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 (`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`); las notas de cada
 release en GitHub las arma goreleaser a partir de ellos.
 
+## [0.2.2] - 2026-12-28
+
+### Corregido
+
+- Web: `/estadisticas` dejaba de cargar (error 500) con decenas de miles de
+  avisos; la consulta de alquileres en pesos o dólares superaba el límite de
+  tiempo. Las series semanales ya no dependen de un plan de consulta que
+  crece con el cuadrado de los avisos.
+- Web: los avisos publicados con un precio simbólico («USD 1», «ARS 1») se
+  tratan como avisos sin precio: figuran como «consultar», van al final del
+  orden por precio y no entran en medianas ni en series.
+
+### Cambiado
+
+- Web: las medianas, series, facetas y conteos se guardan dos minutos en
+  memoria, así que la portada, las páginas de barrio y las estadísticas no
+  se recalculan en cada visita. Las conexiones a Postgres van sin JIT, que
+  duplicaba el tiempo de esas consultas.
+- `scripts/autoupdate.sh`: después de actualizar, además de `/healthz`, pide
+  la portada, `/estadisticas` y `/barrios`; si alguna falla vuelve a la
+  versión anterior.
+
 ## [0.2.1] - 2026-12-28
 
 ### Agregado
