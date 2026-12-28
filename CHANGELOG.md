@@ -17,6 +17,14 @@ release en GitHub las arma goreleaser a partir de ellos.
   las demás. `--skip-completed` saltea las búsquedas cuyo checkpoint dice
   que ya se recorrieron enteras.
 
+### Corregido
+
+- Web: `/zonas` y las páginas de barrio contaban distinto los avisos de una
+  misma zona (una incluía emprendimientos y la otra no). Ahora ninguna los
+  cuenta.
+- Zonaprop: los nombres de ubicación con espacios de más («Mendoza ») ya no
+  parten una provincia en dos.
+
 ## [0.3.0] - 2026-12-28
 
 ### Agregado

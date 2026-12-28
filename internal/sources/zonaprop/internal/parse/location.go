@@ -28,6 +28,9 @@ func ApplyLocationTree(dst *domain.Location, nodes []LocNode) {
 		if n.ID != "" {
 			dst.LocationIDs = append(dst.LocationIDs, n.ID)
 		}
+		// El sitio a veces manda los nombres con espacios de más ("Mendoza "),
+		// que después parten una misma provincia en dos.
+		n.Name = strings.TrimSpace(n.Name)
 		switch strings.ToUpper(n.Label) {
 		case "SUBZONA", "SUBBARRIO":
 			subzona = n.Name
