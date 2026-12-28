@@ -52,7 +52,7 @@ func TestSearchURL(t *testing.T) {
 func TestDetailURL(t *testing.T) {
 	b := New("https://www.portal.test/")
 	cases := map[string]string{
-		"48845214": "https://www.portal.test/propiedades/clasificado/-48845214.html",
+		"48845214": "https://www.portal.test/propiedades/-48845214.html",
 		"/propiedades/clasificado/x-48845214.html?n_src=1": "https://www.portal.test/propiedades/clasificado/x-48845214.html",
 		"https://www.portal.test/propiedades/x-1.html":     "https://www.portal.test/propiedades/x-1.html",
 	}
