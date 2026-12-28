@@ -32,6 +32,20 @@ func realPrice(amount, currency string) string {
 // priceExpr es el precio actual del aviso, sin simbólicos.
 var priceExpr = realPrice("l.price", "l.currency")
 
+// initialRunsSQL devuelve las corridas que forman la carga inicial de cada
+// búsqueda: sus avisos ya estaban publicados, no son "nuevos". Es la primera
+// corrida de la búsqueda y, si llegó como aporte en varias partes, también
+// las demás partes de esa misma corrida (mismo aportante y mismo inicio).
+const initialRunsSQL = `SELECT r.id FROM runs r
+	LEFT JOIN contributions c ON c.id = r.contribution_id
+	JOIN (
+		SELECT DISTINCT ON (r0.search_key) r0.search_key, r0.id, c0.contributor_id, c0.started_at
+		FROM runs r0 LEFT JOIN contributions c0 ON c0.id = r0.contribution_id
+		ORDER BY r0.search_key, r0.id
+	) f ON f.search_key = r.search_key
+	WHERE r.id = f.id
+	   OR (c.started_at IS NOT NULL AND c.contributor_id = f.contributor_id AND c.started_at = f.started_at)`
+
 // sqlArgs junta argumentos posicionales ($1, $2, …).
 type sqlArgs struct{ args []any }
 
@@ -198,7 +212,7 @@ func (d *DB) FilterChanges(ctx context.Context, f domain.ListingFilter, since ti
 	s := a.add(since.UTC())
 	out.New, err = d.refs(ctx, `SELECT `+refCols+`, l.first_seen_at FROM listings l WHERE `+where+
 		` AND l.first_seen_at >= `+s+` AND l.first_run_id IS NOT NULL
-		  AND l.first_run_id NOT IN (SELECT MIN(id) FROM runs GROUP BY search_key)
+		  AND l.first_run_id NOT IN (`+initialRunsSQL+`)
 		ORDER BY l.first_seen_at DESC, l.id LIMIT `+strconv.Itoa(maxChanges), a.args...)
 	if err != nil {
 		return out, err

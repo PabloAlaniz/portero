@@ -67,7 +67,13 @@ servidor no responde, la búsqueda sigue igual sin aportar.
   baja por un aporte. `serve --contribution-spot-checks` cambia cuántos
   avisos se verifican (`0` apaga esta verificación y el servidor no le pide
   nada al sitio por los aportes).
-- Las corridas grandes se suben en partes de hasta 10.000 avisos. Por ahora
+- Una corrida se sube en partes de 500 avisos, a medida que avanza: cada
+  parte sale en segundo plano apenas se cierra y la última al terminar, así
+  que una corrida larga se ve en la web mientras corre. Cada parte es un
+  aporte completo y se verifica por separado. Si el servidor no responde,
+  las partes quedan en la carpeta de pendientes y salen en la corrida
+  siguiente; si el proceso se corta de golpe, lo que llegó a escribirse se
+  rescata como aporte incompleto unas horas después. Por ahora
   los aportes no marcan bajas (eso queda para cuando haya consenso entre
   varios aportantes).
 

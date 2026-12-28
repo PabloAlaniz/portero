@@ -1,7 +1,9 @@
 package contribute
 
 import (
+	"compress/gzip"
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"os"
@@ -17,9 +19,11 @@ import (
 const (
 	pendingExt = ".jsonl.gz"
 	partExt    = ".part"
-	// staleParts: un .part de una corrida que se cortó sin cerrar (proceso
-	// matado) no se puede subir; se borra pasado este tiempo.
-	staleParts = 7 * 24 * time.Hour
+	// staleParts: un .part que nadie escribe hace este tiempo es de una
+	// corrida que se cortó sin cerrar (proceso matado, corte de luz). Se
+	// rescata lo que tenga como un aporte incompleto. El margen es amplio
+	// porque otra corrida viva puede estar esperando entre reintentos.
+	staleParts = 6 * time.Hour
 )
 
 // Uploader sube los aportes pendientes de la carpeta de spool.
@@ -28,6 +32,10 @@ type Uploader struct {
 	client *Client
 	logger *slog.Logger
 	mu     sync.Mutex
+	// queued: hay una subida en segundo plano esperando su turno (a lo sumo
+	// una; la que está corriendo ya soltó el lugar).
+	queued chan struct{}
+	bg     sync.WaitGroup
 	// credsPath: si el cliente no tiene clave, se pide una al servidor antes
 	// de subir y se guarda acá (aportar sin pasos previos).
 	credsPath string
@@ -64,7 +72,7 @@ func NewUploader(dir string, client *Client, logger *slog.Logger) *Uploader {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &Uploader{dir: dir, client: client, logger: logger}
+	return &Uploader{dir: dir, client: client, logger: logger, queued: make(chan struct{}, 1)}
 }
 
 // FlushResult resume una pasada de subida.
@@ -93,14 +101,48 @@ func (u *Uploader) Pending() ([]string, error) {
 		case strings.HasSuffix(name, pendingExt):
 			out = append(out, filepath.Join(u.dir, name))
 		case strings.HasSuffix(name, partExt):
-			if info, err := e.Info(); err == nil && time.Since(info.ModTime()) > staleParts {
-				_ = os.Remove(filepath.Join(u.dir, name))
+			info, err := e.Info()
+			if err != nil || time.Since(info.ModTime()) <= staleParts {
+				continue
+			}
+			path := filepath.Join(u.dir, name)
+			rescued, n, err := recoverPart(path, info.ModTime())
+			switch {
+			case err != nil:
+				u.logger.Warn("aportes: no pude rescatar una corrida cortada", "archivo", name, "error", err)
+			case rescued != "":
+				u.logger.Info("aportes: rescaté una corrida que se había cortado", "avisos", n)
+				out = append(out, rescued)
 			}
 		}
 	}
 	sort.Strings(out) // el nombre empieza con la fecha
 	return out, nil
 }
+
+// FlushAsync sube los pendientes en segundo plano, sin frenar a quien llama.
+// Si ya hay una subida esperando su turno no encola otra: esa va a encontrar
+// todo lo que esté pendiente cuando arranque.
+func (u *Uploader) FlushAsync(ctx context.Context) {
+	select {
+	case u.queued <- struct{}{}:
+	default:
+		return
+	}
+	u.bg.Add(1)
+	go func() {
+		defer u.bg.Done()
+		// Suelta el lugar antes de subir: lo que se cierre mientras tanto
+		// encola la subida siguiente.
+		<-u.queued
+		// Cancelar la corrida no corta una subida en curso: lo que no llegue
+		// a salir queda pendiente en disco.
+		u.Flush(context.WithoutCancel(ctx))
+	}()
+}
+
+// Wait espera a que terminen las subidas en segundo plano.
+func (u *Uploader) Wait() { u.bg.Wait() }
 
 // Flush sube los pendientes. Un error que vale reintentar (red, 429, 5xx,
 // clave) corta la pasada y deja el resto para después; un aporte que el
@@ -163,4 +205,56 @@ func (u *Uploader) reject(path string) {
 		}
 	}
 	_ = os.Remove(path)
+}
+
+// recoverPart convierte un .part abandonado en un aporte pendiente: copia las
+// líneas enteras que se llegaron a escribir y lo cierra como incompleto, con
+// la fecha de su última escritura. Devuelve la ruta del pendiente ("" si no
+// había avisos que rescatar) y cuántos avisos tiene. El .part se borra.
+func recoverPart(path string, at time.Time) (string, int, error) {
+	in, err := os.Open(path) //nolint:gosec // G304: archivo listado del spool del usuario
+	if err != nil {
+		return "", 0, err
+	}
+	defer func() { _ = in.Close() }()
+	out, err := newPart(filepath.Dir(path))
+	if err != nil {
+		return "", 0, err
+	}
+	discard := func() { _ = out.zw.Close(); _ = out.f.Close(); _ = os.Remove(out.path) }
+
+	// El gzip quedó sin cerrar: se lee hasta donde llegue. Una línea a medio
+	// escribir no decodifica y ahí termina lo rescatable.
+	if zr, err := gzip.NewReader(in); err == nil {
+		dec := json.NewDecoder(zr)
+		for first := true; ; first = false {
+			var l domain.ContributionLine
+			if dec.Decode(&l) != nil || l.Type == domain.LineEnd {
+				break
+			}
+			if first != (l.Type == domain.LineMeta) {
+				break // un aporte empieza con su meta, y tiene una sola
+			}
+			if err := out.line(l); err != nil {
+				discard()
+				return "", 0, err
+			}
+			switch l.Type {
+			case domain.LineListing:
+				out.listings++
+			case domain.LineEvidence:
+				out.evidence++
+			}
+		}
+	}
+	if out.listings == 0 {
+		discard()
+		return "", 0, os.Remove(path)
+	}
+	n := out.listings
+	if err := out.finish(domain.ContributionEnd{Complete: false, FinishedAt: at.UTC()}); err != nil {
+		discard()
+		return "", 0, err
+	}
+	return out.path[:len(out.path)-len(partExt)] + pendingExt, n, os.Remove(path)
 }
