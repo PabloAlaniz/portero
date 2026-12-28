@@ -111,3 +111,35 @@ func TestCounts(t *testing.T) {
 		t.Errorf("barrios cubiertos=%d %v (una unidad de conteo no cuenta)", n, err)
 	}
 }
+
+// Con decenas de miles de avisos la consulta tiene que seguir entrando en el
+// límite de tiempo por sentencia: un plan cuadrático (aviso × tramo × semana)
+// lo supera y la página de estadísticas deja de cargar.
+func TestCurrencyShareScales(t *testing.T) {
+	if testing.Short() {
+		t.Skip("carga 20.000 avisos")
+	}
+	ctx := context.Background()
+	d, _ := openTest(t)
+	now := time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC)
+	if _, err := d.Pool().Exec(ctx, `INSERT INTO listings(id, source, source_id, property_type, posting_type, operation,
+			price, currency, neighborhood, city, data, first_seen_at, last_seen_at)
+		SELECT 'zonaprop/' || g, 'zonaprop', g::text, 'Departamentos', 'PROPERTY', 'alquiler',
+			CASE WHEN g % 3 = 0 THEN 900 ELSE 800000 END, CASE WHEN g % 3 = 0 THEN 'USD' ELSE 'ARS' END,
+			'Palermo', 'Capital Federal', '{}', $1::timestamptz - interval '2 days', $1
+		FROM generate_series(1, 20000) g`, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Pool().Exec(ctx, `INSERT INTO price_history(listing_id, kind, operation, currency, amount, observed_at)
+		SELECT id, 'price', operation, currency, price, first_seen_at FROM listings`); err != nil {
+		t.Fatal(err)
+	}
+	pts, err := d.CurrencyShare(ctx, domain.ListingFilter{Operation: domain.OperationRent, PropertyTypes: []string{"Departamentos"}}, 26, now)
+	if err != nil {
+		t.Fatalf("con 20.000 avisos: %v", err)
+	}
+	last := pts[len(pts)-1]
+	if last.ARS+last.USD != 20000 || last.USD != 6666 {
+		t.Errorf("última semana: ARS=%d USD=%d, quiero 13.334 y 6.666", last.ARS, last.USD)
+	}
+}

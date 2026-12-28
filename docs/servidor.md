@@ -204,7 +204,8 @@ Si lo hay:
 1. baja la imagen de ese tag de `ghcr.io/pabloalaniz/portero` (nunca `latest`);
 2. hace un backup de la base;
 3. trae del release el `docker-compose.yml`, `scripts/` y `examples/`;
-4. levanta la app y espera a que responda `/healthz`;
+4. levanta la app, espera a que responda `/healthz` y pide las páginas
+   públicas (`/`, `/estadisticas`, `/barrios`);
 5. si no responde, vuelve a la imagen anterior.
 
 Todo queda anotado en `deploy.log`. La versión instalada está en `.release`

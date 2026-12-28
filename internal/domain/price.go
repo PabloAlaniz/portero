@@ -38,6 +38,29 @@ type Price struct {
 // IsZero indica si el precio no está informado ("Consultar precio").
 func (p Price) IsZero() bool { return p.Amount <= 0 }
 
+// Montos hasta los que un precio publicado se considera simbólico: hay
+// anunciantes que cargan "1" (o un número igual de chico) para no mostrar el
+// precio. Ningún aviso real de inmuebles está por debajo, ni por día.
+const (
+	symbolicMaxUSD = 10
+	symbolicMaxARS = 1000
+)
+
+// SymbolicPriceMax devuelve el monto máximo que se toma como simbólico en la
+// moneda dada.
+func SymbolicPriceMax(c Currency) float64 {
+	if c == CurrencyARS {
+		return symbolicMaxARS
+	}
+	return symbolicMaxUSD
+}
+
+// IsSymbolic indica si el precio está informado pero es un valor de relleno
+// (p. ej. "USD 1"): no sirve para ordenar ni para estadísticas.
+func (p Price) IsSymbolic() bool {
+	return p.Amount > 0 && p.Amount <= SymbolicPriceMax(p.Currency)
+}
+
 func (p Price) String() string {
 	if p.IsZero() {
 		return "consultar"

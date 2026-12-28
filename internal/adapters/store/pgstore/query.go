@@ -20,6 +20,18 @@ var _ ports.ListingQuery = (*DB)(nil)
 // areaExpr es la superficie para precio/m²: cubierta o, si falta, total.
 const areaExpr = `COALESCE(l.covered_area_m2, l.total_area_m2)`
 
+// realPrice arma la expresión SQL del precio publicado sin los simbólicos
+// (domain.Price.IsSymbolic): NULL cuando el monto es de relleno. Así un
+// "USD 1" se trata igual que un aviso sin precio: no encabeza el orden por
+// precio ni entra en medianas.
+func realPrice(amount, currency string) string {
+	return fmt.Sprintf("(CASE WHEN %s > (CASE %s WHEN 'ARS' THEN %v ELSE %v END) THEN %s END)",
+		amount, currency, domain.SymbolicPriceMax(domain.CurrencyARS), domain.SymbolicPriceMax(domain.CurrencyUSD), amount)
+}
+
+// priceExpr es el precio actual del aviso, sin simbólicos.
+var priceExpr = realPrice("l.price", "l.currency")
+
 // sqlArgs junta argumentos posicionales ($1, $2, …).
 type sqlArgs struct{ args []any }
 
@@ -86,10 +98,10 @@ const firstPriceJoin = `LEFT JOIN LATERAL (SELECT h.amount FROM price_history h
 	WHERE h.listing_id = l.id AND h.kind = 'price' AND h.operation = l.operation AND h.currency = l.currency
 	ORDER BY h.id LIMIT 1) fp ON TRUE`
 
-const rowCols = `l.id, l.url, l.title, l.property_type, l.neighborhood, l.address,
-	COALESCE(l.price, 0), COALESCE(l.currency, ''), COALESCE(l.expenses, 0), COALESCE(l.expenses_currency, ''),
+var rowCols = `l.id, l.url, l.title, l.property_type, l.neighborhood, l.address,
+	COALESCE(` + priceExpr + `, 0), COALESCE(l.currency, ''), COALESCE(l.expenses, 0), COALESCE(l.expenses_currency, ''),
 	COALESCE(` + areaExpr + `, 0), COALESCE(l.rooms, 0), COALESCE(l.bedrooms, 0), COALESCE(l.bathrooms, 0),
-	COALESCE(l.data->'photos'->>0, ''), l.first_seen_at, l.last_seen_at, l.delisted_at, COALESCE(fp.amount, 0),
+	COALESCE(l.data->'photos'->>0, ''), l.first_seen_at, l.last_seen_at, l.delisted_at, COALESCE(` + realPrice("fp.amount", "l.currency") + `, 0),
 	l.views, l.views_at, l.prev_views, l.prev_views_at, l.days_online`
 
 // scanRow escanea las columnas de rowCols y, al final, las extra.
@@ -123,15 +135,15 @@ const (
 func orderBy(s domain.ListingSort) string {
 	switch s {
 	case domain.SortListingPriceDesc:
-		return "l.price DESC NULLS LAST, l.id"
+		return priceExpr + " DESC NULLS LAST, l.id"
 	case domain.SortListingM2Asc:
-		return "l.price / NULLIF(" + areaExpr + ", 0) ASC NULLS LAST, l.id"
+		return priceExpr + " / NULLIF(" + areaExpr + ", 0) ASC NULLS LAST, l.id"
 	case domain.SortListingM2Desc:
-		return "l.price / NULLIF(" + areaExpr + ", 0) DESC NULLS LAST, l.id"
+		return priceExpr + " / NULLIF(" + areaExpr + ", 0) DESC NULLS LAST, l.id"
 	case domain.SortListingNewest:
 		return "l.first_seen_at DESC, l.id"
 	case domain.SortListingPriceDrops:
-		return "l.price / NULLIF(fp.amount, 0) ASC NULLS LAST, l.id"
+		return priceExpr + " / NULLIF(fp.amount, 0) ASC NULLS LAST, l.id"
 	case domain.SortListingViews:
 		return "l.views DESC NULLS LAST, l.id"
 	case domain.SortListingViewsPerDay:
@@ -139,7 +151,7 @@ func orderBy(s domain.ListingSort) string {
 	case domain.SortListingViewsGain:
 		return viewsGainExpr + " DESC NULLS LAST, l.id"
 	}
-	return "l.price ASC NULLS LAST, l.id"
+	return priceExpr + " ASC NULLS LAST, l.id"
 }
 
 // FindListings implementa ports.ListingQuery.
@@ -347,14 +359,14 @@ func (d *DB) FilterStats(ctx context.Context, f domain.ListingFilter) ([]domain.
 	a := &sqlArgs{}
 	where := filterWhere(f, a)
 	rows, err := d.pool.Query(ctx, `SELECT l.currency, COUNT(*),
-			percentile_cont(0.25) WITHIN GROUP (ORDER BY l.price),
-			percentile_cont(0.5)  WITHIN GROUP (ORDER BY l.price),
-			percentile_cont(0.75) WITHIN GROUP (ORDER BY l.price),
+			percentile_cont(0.25) WITHIN GROUP (ORDER BY `+priceExpr+`),
+			percentile_cont(0.5)  WITHIN GROUP (ORDER BY `+priceExpr+`),
+			percentile_cont(0.75) WITHIN GROUP (ORDER BY `+priceExpr+`),
 			COUNT(`+areaExpr+`) FILTER (WHERE `+areaExpr+` > 0),
-			percentile_cont(0.25) WITHIN GROUP (ORDER BY l.price / NULLIF(`+areaExpr+`, 0)),
-			percentile_cont(0.5)  WITHIN GROUP (ORDER BY l.price / NULLIF(`+areaExpr+`, 0)),
-			percentile_cont(0.75) WITHIN GROUP (ORDER BY l.price / NULLIF(`+areaExpr+`, 0))
-		FROM listings l WHERE `+where+` AND l.price > 0 AND l.currency IS NOT NULL
+			percentile_cont(0.25) WITHIN GROUP (ORDER BY `+priceExpr+` / NULLIF(`+areaExpr+`, 0)),
+			percentile_cont(0.5)  WITHIN GROUP (ORDER BY `+priceExpr+` / NULLIF(`+areaExpr+`, 0)),
+			percentile_cont(0.75) WITHIN GROUP (ORDER BY `+priceExpr+` / NULLIF(`+areaExpr+`, 0))
+		FROM listings l WHERE `+where+` AND `+priceExpr+` IS NOT NULL AND l.currency IS NOT NULL
 		GROUP BY l.currency ORDER BY COUNT(*) DESC`, a.args...)
 	if err != nil {
 		return nil, err
