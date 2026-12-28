@@ -433,6 +433,42 @@ type Scheduler struct {
 	// compare refresca las comparaciones vencidas (opcional).
 	compare *Compare
 	details ports.DetailQueue
+	// followed devuelve los avisos que alguien sigue (favoritos); sus fichas
+	// se piden una vez por día para medir vistas (opcional).
+	followed     func(context.Context) (map[string]bool, error)
+	lastFollowed time.Time
+}
+
+// followedEvery es cada cuánto se revisa qué fichas seguidas hay que pedir.
+const followedEvery = time.Hour
+
+// WithFollowed hace que el scheduler pida todos los días la ficha de los
+// avisos seguidos, por la cola de fichas (necesita WithComparisons).
+func (s *Scheduler) WithFollowed(followed func(context.Context) (map[string]bool, error)) *Scheduler {
+	s.followed = followed
+	return s
+}
+
+// enqueueFollowed pide las fichas seguidas que no se leyeron en el último
+// día. La cola descarta las que están frescas o ya pedidas.
+func (s *Scheduler) enqueueFollowed(ctx context.Context, now time.Time) error {
+	if s.followed == nil || s.details == nil || now.Sub(s.lastFollowed) < followedEvery {
+		return nil
+	}
+	s.lastFollowed = now
+	set, err := s.followed(ctx)
+	if err != nil || len(set) == 0 {
+		return err
+	}
+	ids := make([]string, 0, len(set))
+	for id := range set {
+		ids = append(ids, id)
+	}
+	n, err := s.details.EnqueueDetails(ctx, ids, detailPriorityMember, now.Add(-detailFresh), now)
+	if n > 0 {
+		s.d.logger().Info("fichas de avisos seguidos pedidas", "fichas", n)
+	}
+	return err
 }
 
 // WithComparisons hace que el scheduler refresque las comparaciones
@@ -468,6 +504,9 @@ func (s *Scheduler) Check(ctx context.Context) (enqueued int, err error) {
 		return n, err
 	} else if k > 0 {
 		s.d.logger().Warn("fichas sin heartbeat devueltas a la cola", "fichas", k)
+	}
+	if err := s.enqueueFollowed(ctx, now); err != nil {
+		return n, err
 	}
 	_, err = s.compare.RefreshDue(ctx)
 	return n, err

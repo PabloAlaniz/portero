@@ -107,5 +107,16 @@ func tryDetail(ctx context.Context, l pageLoader, src ports.Source, li domain.Li
 		l.d.logger().Warn("no se pudo leer la ficha", "id", li.ID, "err", err)
 		return li, err
 	}
-	return li.MergeDetail(d), nil
+	out := li.MergeDetail(d)
+	// Las fichas van despacio (un pedido cada una): sin esta línea una
+	// corrida con --details parece colgada entre página y página.
+	l.d.logger().Info("ficha obtenida", "fuente", src.Info().ID, "id", li.ID, "vistas", intOrZero(out.Views), "dias_publicado", intOrZero(out.DaysOnline))
+	return out, nil
+}
+
+func intOrZero(p *int) int {
+	if p == nil {
+		return 0
+	}
+	return *p
 }

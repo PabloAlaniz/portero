@@ -17,8 +17,17 @@ release en GitHub las arma goreleaser a partir de ellos.
   las demás. `--skip-completed` saltea las búsquedas cuyo checkpoint dice
   que ya se recorrieron enteras.
 
+### Cambiado
+
+- Web: guardar un aviso en favoritos pide su ficha en el momento, y el
+  servidor la vuelve a leer una vez por día, para que tenga vistas medidas
+  aunque su zona no se recorra con fichas.
+- `--details`: cada ficha leída se informa en el log (`ficha obtenida`).
+
 ### Corregido
 
+- `portero detail <id>` con solo el id del aviso daba 403 en Zonaprop: el
+  sitio rechaza esa forma de URL. Ahora usa una que redirige a la ficha.
 - Web: `/zonas` y las páginas de barrio contaban distinto los avisos de una
   misma zona (una incluía emprendimientos y la otra no). Ahora ninguna los
   cuenta.
