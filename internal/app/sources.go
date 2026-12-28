@@ -11,6 +11,7 @@ import (
 	"github.com/pabloalaniz/portero/internal/config"
 	"github.com/pabloalaniz/portero/internal/domain"
 	"github.com/pabloalaniz/portero/internal/ports"
+	"github.com/pabloalaniz/portero/internal/sources/mercadolibre"
 	"github.com/pabloalaniz/portero/internal/sources/zonaprop"
 )
 
@@ -43,6 +44,7 @@ func RegisterSource(id domain.SourceID, f SourceFactory) {
 
 func init() {
 	RegisterSource(zonaprop.ID, func(base string) (ports.Source, error) { return zonaprop.New(base) })
+	RegisterSource(mercadolibre.ID, func(base string) (ports.Source, error) { return mercadolibre.New(base) })
 }
 
 // SourceIDs devuelve los ids registrados, ordenados.

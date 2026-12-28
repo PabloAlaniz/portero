@@ -6,6 +6,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 (`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`); las notas de cada
 release en GitHub las arma goreleaser a partir de ellos.
 
+## [0.2.0] - 2026-12-28
+
+### Agregado
+
+- **MercadoLibre como segunda fuente** (`--source mercadolibre`): búsqueda
+  por tipo, operación, barrio de CABA, ambientes, dormitorios y precio,
+  fichas con características, expensas y ubicación, `--url` y partición por
+  precio. La fuente usa la librería `mercadolibre-scraper/go`. Ver
+  [docs/fuentes.md](docs/fuentes.md).
+
 ## [0.1.2] - 2026-12-27
 
 ### Cambiado

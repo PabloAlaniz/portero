@@ -12,6 +12,7 @@ require (
 	github.com/chromedp/chromedp v0.21.1
 	github.com/imroc/req/v3 v3.61.0
 	github.com/jackc/pgx/v5 v5.12.0
+	github.com/pabloalaniz/mercadolibre-scraper/go v0.3.0
 	github.com/parquet-go/parquet-go v0.32.0
 	github.com/rogpeppe/go-internal v1.16.0
 	github.com/spf13/cobra v1.10.2
