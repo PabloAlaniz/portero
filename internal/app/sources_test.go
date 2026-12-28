@@ -107,11 +107,14 @@ func TestCatalog(t *testing.T) {
 	if cat.Default().Info().ID != app.DefaultSource {
 		t.Errorf("por defecto: %s", cat.Default().Info().ID)
 	}
-	if _, err := cat.Get("f2"); !errors.Is(err, app.ErrUnknownSource) || !strings.Contains(err.Error(), "opciones: f9, zonaprop") {
+	if _, err := cat.Get("f2"); !errors.Is(err, app.ErrUnknownSource) || !strings.Contains(err.Error(), "opciones: f9, mercadolibre, zonaprop") {
 		t.Errorf("fuente desconocida: %v", err)
 	}
 	if s, ok := cat.ByURL(cat.Default().Info().BaseURL + "/x.html"); !ok || s.Info().ID != "zonaprop" {
 		t.Error("ByURL de Zonaprop")
+	}
+	if s, ok := cat.ByURL("https://departamento.mercadolibre.com.ar/MLA-2293165695-x-_JM"); !ok || s.Info().ID != "mercadolibre" {
+		t.Error("ByURL de MercadoLibre")
 	}
 	if s, ok := cat.ByURL("/x.html"); !ok || s != cat.Default() {
 		t.Error("una ruta relativa es de la fuente por defecto")

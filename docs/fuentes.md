@@ -9,9 +9,24 @@ funcionan igual con cualquiera.
 | ID | Nombre | Estado | Capacidades |
 |---|---|---|---|
 | `zonaprop` | Zonaprop | soportada | búsqueda, ficha, `--url`, sitemap |
+| `mercadolibre` | MercadoLibre | soportada | búsqueda, ficha, `--url` |
 | … | ¿la tuya? | | |
 
 `portero fuentes` muestra las registradas en tu versión.
+
+### MercadoLibre
+
+- **Ubicaciones**: `capital-federal` y sus barrios (`palermo`, `villa-urquiza`…).
+  Para otra zona, armá la búsqueda en el sitio y pegá la URL con `--url`.
+- **Filtros**: tipo (departamentos, casas, ph, terrenos, oficinas), operación,
+  ambientes y dormitorios (un valor exacto o «N o más») y precio. Los demás
+  filtros, también con `--url`.
+- **Orden**: por precio o por relevancia; no ordena por fecha de publicación.
+  En `watch` hay que poner `sort: precio-ascendente` en las búsquedas de esta
+  fuente.
+- **Ids**: el del sitio, `MLA` y el número (`mercadolibre/MLA2293165695`).
+- Las búsquedas salen de `inmuebles.mercadolibre.com.ar` y cada ficha del
+  host de su tipo (`departamento.`, `casa.`…): todos son de la fuente.
 
 ## Ids y nombres
 
