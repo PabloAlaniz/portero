@@ -57,6 +57,8 @@ type view struct {
 	CompareOn bool
 	// ZonesOn: hay página pública de zonas (/zonas).
 	ZonesOn bool
+	// TagManagerID: contenedor de Google Tag Manager a cargar (vacío = ninguno).
+	TagManagerID string
 }
 
 // csrfHeaders es el JSON de hx-headers del <body>: htmx manda el token en
@@ -79,7 +81,10 @@ func (s *Server) renderBlock(w http.ResponseWriter, r *http.Request, status int,
 		http.Error(w, "error interno", http.StatusInternalServerError)
 		return
 	}
-	v := view{Path: r.URL.Path, Title: title, Data: data, CompareOn: s.d.Compare != nil, ZonesOn: s.d.Freshness != nil}
+	v := view{
+		Path: r.URL.Path, Title: title, Data: data, CompareOn: s.d.Compare != nil, ZonesOn: s.d.Freshness != nil,
+		TagManagerID: s.d.TagManagerID,
+	}
 	if si, ok := currentSession(r); ok {
 		v.User, v.CSRF = si.user, si.session.CSRF
 		// La página lleva el nombre y el token CSRF del usuario: nunca se

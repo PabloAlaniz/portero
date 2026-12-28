@@ -6,6 +6,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 (`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`); las notas de cada
 release en GitHub las arma goreleaser a partir de ellos.
 
+## [0.2.1] - 2026-12-28
+
+### Agregado
+
+- `portero serve --tag-manager GTM-XXXXXXX` (o `PORTERO_TAG_MANAGER_ID`):
+  medición de visitas de la web pública con Google Tag Manager. Apagado por
+  defecto; sin contenedor la web no carga scripts de terceros.
+
 ## [0.2.0] - 2026-12-28
 
 ### Agregado

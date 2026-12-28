@@ -141,6 +141,13 @@ portero serve --addr 127.0.0.1:8080 --workers 1
   token CSRF por sesión y chequeo de origen en todo POST, límite de intentos
   de login y de altas por IP, `statement_timeout` de 10 s en Postgres para las consultas públicas, CSP sin
   scripts inline. htmx y Chart.js van embebidos en el binario (sin CDN).
+- **Medición de visitas (opcional)**: `--tag-manager GTM-XXXXXXX` (o
+  `PORTERO_TAG_MANAGER_ID` en `.env`) carga ese contenedor de Google Tag
+  Manager en todas las páginas, para medir con Google Analytics. Apagado por
+  defecto: sin contenedor, la web no carga nada de terceros. Con contenedor,
+  la CSP suma solo los hosts de Tag Manager y Analytics; los scripts inline
+  siguen prohibidos, así que las etiquetas de «HTML personalizado» no corren
+  (la etiqueta de Google Analytics sí). La CLI y `portero app` nunca miden.
 - `portero user list|passwd|disable|enable|role` para mantener usuarios.
 - **Detrás de un reverse proxy** agregá `--trust-proxy`: la IP de los límites
   sale de la **última** entrada de `X-Forwarded-For`, la que agrega el proxy

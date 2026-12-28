@@ -12,7 +12,8 @@
 <script src="{{asset "htmx.min.js"}}" defer></script>
 <script src="{{asset "chart.umd.min.js"}}" defer></script>
 <script src="{{asset "app.js"}}" defer></script>
-</head>
+{{if .TagManagerID}}<script src="{{asset "tagmanager.js"}}" data-container="{{.TagManagerID}}" defer></script>
+{{end}}</head>
 <body{{if .CSRF}} hx-headers="{{.CSRFHeaders}}"{{end}}>
 <header class="topbar">
   <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Portero</a>
