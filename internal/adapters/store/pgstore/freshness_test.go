@@ -73,6 +73,13 @@ func TestFreshnessZones(t *testing.T) {
 	if err := d.Exporter("").Write(ctx, listing(2_000_000, 0, t0.Add(-72*time.Hour))); err != nil {
 		t.Fatal(err)
 	}
+	// Un emprendimiento no cuenta como aviso de la zona (tampoco en las
+	// páginas de barrio).
+	dev := retiro("9")
+	dev.PostingType = domain.PostingDevelopment
+	if err := d.Exporter("").Write(ctx, dev); err != nil {
+		t.Fatal(err)
+	}
 	rep, err := d.Freshness(ctx, t0.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)

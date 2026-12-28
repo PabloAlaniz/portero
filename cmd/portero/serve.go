@@ -115,7 +115,7 @@ func runServe(parent context.Context, g *globalFlags, f serveFlags) error {
 	sched := usecase.NewScheduler(sysDeps, db)
 	if f.workers > 0 {
 		// Sin workers nadie leería las fichas pedidas: no se refresca nada.
-		sched.WithComparisons(usecase.NewCompare(sysDeps, db), db)
+		sched.WithComparisons(usecase.NewCompare(sysDeps, db), db).WithFollowed(db.FollowedListingIDs)
 	}
 	for i := range workers {
 		a, err := app.New(g.cfg, logger)
@@ -256,9 +256,14 @@ func newWebServer(ctx context.Context, g *globalFlags, db *pgstore.DB, logger *s
 			return nil, err
 		}
 	}
+	favorites := usecase.NewFavorites(db, clock)
+	if f.workers > 0 {
+		// Sin workers nadie leería las fichas pedidas.
+		favorites.WithDetails(db)
+	}
 	w, err := web.New(web.Deps{
 		Sources: sourceInfos(fetch.Deps.Sources),
-		Auth:    auth, Searches: usecase.NewSavedSearches(db, clock), Favorites: usecase.NewFavorites(db, clock),
+		Auth:    auth, Searches: usecase.NewSavedSearches(db, clock), Favorites: favorites,
 		Compare:  usecase.NewCompare(fetch.Deps, db),
 		Listings: querycache.New(db, 0, clock.Now), Coverage: db, Jobs: db, Health: db.Ping, Clock: clock, Logger: logger,
 		TrustProxy: f.trustProxy, SignupClosed: !f.signup, Contributions: contrib, Freshness: db,

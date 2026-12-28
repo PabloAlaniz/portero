@@ -86,15 +86,16 @@ func (b *Builder) SearchURL(q domain.SearchQuery, page int) (string, error) {
 }
 
 // DetailURL acepta una URL de ficha (absoluta o relativa) o un id numérico.
-// Con un id usa /propiedades/clasificado/-<id>.html, que el sitio redirige a la
-// URL canónica de la ficha.
+// Con un id usa /propiedades/-<id>.html, que el sitio redirige a la URL
+// canónica de la ficha. La forma con /clasificado/ y sin título la rechaza
+// el anti-bot (403).
 func (b *Builder) DetailURL(idOrURL string) (string, error) {
 	s := strings.TrimSpace(idOrURL)
 	if s == "" {
 		return "", errors.New("falta la URL o el id del aviso")
 	}
 	if isDigits(s) {
-		return fmt.Sprintf("%s/propiedades/clasificado/-%s.html", b.Base, s), nil
+		return fmt.Sprintf("%s/propiedades/-%s.html", b.Base, s), nil
 	}
 	if strings.HasPrefix(s, "/") {
 		return Canonical(b.Base, s), nil

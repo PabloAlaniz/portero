@@ -6,7 +6,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 (`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`); las notas de cada
 release en GitHub las arma goreleaser a partir de ellos.
 
-## Sin publicar
+## [0.3.1] - 2026-12-28
 
 ### Agregado
 
@@ -16,9 +16,6 @@ release en GitHub las arma goreleaser a partir de ellos.
   de una espera (`--zone-retries`, `--zone-retry-wait`) y la cola sigue con
   las demás. `--skip-completed` saltea las búsquedas cuyo checkpoint dice
   que ya se recorrieron enteras.
-
-### Agregado
-
 - `portero serve` revisa sus propias páginas (`/`, `/estadisticas`,
   `/barrios` cada 5 minutos; `--page-check-paths`, `--page-check-every`) y
   avisa por los canales de operación cuando una falla dos veces seguidas y
@@ -26,8 +23,22 @@ release en GitHub las arma goreleaser a partir de ellos.
 
 ### Cambiado
 
+- Web: guardar un aviso en favoritos pide su ficha en el momento, y el
+  servidor la vuelve a leer una vez por día, para que tenga vistas medidas
+  aunque su zona no se recorra con fichas.
+- `--details`: cada ficha leída se informa en el log (`ficha obtenida`).
 - `scripts/backup.sh` comprime con zstd en vez de gzip al máximo: el mismo
   tamaño en una fracción del tiempo. `BACKUP_COMPRESS` lo cambia.
+
+### Corregido
+
+- `portero detail <id>` con solo el id del aviso daba 403 en Zonaprop: el
+  sitio rechaza esa forma de URL. Ahora usa una que redirige a la ficha.
+- Web: `/zonas` y las páginas de barrio contaban distinto los avisos de una
+  misma zona (una incluía emprendimientos y la otra no). Ahora ninguna los
+  cuenta.
+- Zonaprop: los nombres de ubicación con espacios de más («Mendoza ») ya no
+  parten una provincia en dos.
 
 ## [0.3.0] - 2026-12-28
 
