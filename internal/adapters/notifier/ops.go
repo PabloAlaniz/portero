@@ -45,6 +45,11 @@ func OpsText(e domain.OpsEvent) string {
 		b.WriteString("\nRevisá el servicio backup del docker compose.")
 	case domain.OpsBackupRecovered:
 		fmt.Fprintf(&b, "✅ Portero · hay un backup nuevo de la base (%s).", when(e.LastBackupAt))
+	case domain.OpsPageFailing:
+		fmt.Fprintf(&b, "⚠️ Portero · la página %s falló %d revisiones seguidas (%s).", e.Page, e.Failures, oneLine(e.Error, 200))
+		b.WriteString("\nNo se vuelve a avisar hasta que se recupere.")
+	case domain.OpsPageRecovered:
+		fmt.Fprintf(&b, "✅ Portero · la página %s volvió a responder.", e.Page)
 	case domain.OpsTest:
 		b.WriteString("🔔 Portero · prueba de alertas: el canal funciona.")
 	default:

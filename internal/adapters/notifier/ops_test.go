@@ -42,6 +42,8 @@ func TestOpsText(t *testing.T) {
 		{"sin backups", domain.OpsEvent{Kind: domain.OpsBackupStale, MaxAge: "26h"}, []string{"no hay ningún backup", "cada 26h", "servicio backup"}, nil},
 		{"backup viejo", domain.OpsEvent{Kind: domain.OpsBackupStale, MaxAge: "26h", LastBackupAt: &next}, []string{"el último backup de la base es del", "(más de 26h)"}, nil},
 		{"backup nuevo", domain.OpsEvent{Kind: domain.OpsBackupRecovered, LastBackupAt: &next}, []string{"hay un backup nuevo"}, nil},
+		{"página caída", domain.OpsEvent{Kind: domain.OpsPageFailing, Page: "/estadisticas", Failures: 2, Error: "HTTP 500"}, []string{"la página /estadisticas falló 2 revisiones seguidas (HTTP 500)", "hasta que se recupere"}, nil},
+		{"página recuperada", domain.OpsEvent{Kind: domain.OpsPageRecovered, Page: "/estadisticas"}, []string{"la página /estadisticas volvió a responder"}, nil},
 		{"prueba", domain.OpsEvent{Kind: domain.OpsTest}, []string{"prueba de alertas"}, nil},
 		{"desconocido", domain.OpsEvent{Kind: "otra_cosa"}, []string{"Portero · otra_cosa"}, nil},
 	}

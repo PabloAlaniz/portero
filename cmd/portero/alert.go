@@ -10,6 +10,8 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/pabloalaniz/portero/internal/adapters/backup"
+	"github.com/pabloalaniz/portero/internal/adapters/selfprobe"
 	"github.com/pabloalaniz/portero/internal/app"
 	"github.com/pabloalaniz/portero/internal/domain"
 	"github.com/pabloalaniz/portero/internal/ports"
@@ -88,6 +90,43 @@ Los avisos van siempre a la salida (logs) y además a Telegram si están
 		},
 	})
 	return cmd
+}
+
+// opsMonitors arma las revisiones periódicas del servidor que avisan a los
+// canales de operación: backups atrasados y páginas de la web que fallan.
+func opsMonitors(ctx context.Context, d usecase.Deps, f serveFlags, ops []ports.OpsNotifier) ([]func() error, error) {
+	var out []func() error
+	if run := startBackupMonitor(ctx, d, f.backupDir, f.backupMaxAge, ops, backup.Dir{Path: f.backupDir}); run != nil {
+		d.Logger.Info("vigilando backups", "dir", f.backupDir, "max", f.backupMaxAge)
+		out = append(out, run)
+	}
+	if f.addr == "" {
+		return out, nil // sin web no hay páginas que revisar
+	}
+	run, err := startPageMonitor(ctx, d, f.addr, f.pageCheckPaths, f.pageCheckEvery, ops)
+	if err != nil {
+		return nil, err
+	}
+	if run != nil {
+		d.Logger.Info("vigilando páginas", "paginas", f.pageCheckPaths, "cada", f.pageCheckEvery)
+		out = append(out, run)
+	}
+	return out, nil
+}
+
+// startPageMonitor arma la revisión de las páginas del propio servidor
+// (nil si está apagada: sin intervalo o sin páginas).
+func startPageMonitor(ctx context.Context, d usecase.Deps, addr string, paths []string, every time.Duration, ops []ports.OpsNotifier) (func() error, error) {
+	if every <= 0 || len(paths) == 0 {
+		return nil, nil
+	}
+	prober, err := selfprobe.New(addr, 0)
+	if err != nil {
+		return nil, err
+	}
+	m := usecase.NewPageMonitor(d, prober, paths, ops...)
+	m.Every = every
+	return func() error { return m.Run(ctx) }, nil
 }
 
 // startBackupMonitor arranca la revisión de backups si hay carpeta.

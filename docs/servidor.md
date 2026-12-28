@@ -183,7 +183,8 @@ imagen (con caché, unos segundos) y reinicia la app; el job en curso se
 corta y se retoma desde su checkpoint.
 
 - **Backups**: `scripts/backup.sh` corre al arrancar y cada 24 h; deja los 7
-  más recientes y 4 semanales en `./backups`. Probar uno sin tocar la base en
+  más recientes y 4 semanales en `./backups` (comprimidos con zstd;
+  `BACKUP_COMPRESS` lo cambia). Probar uno sin tocar la base en
   uso: `docker compose exec backup /scripts/restore.sh --check /backups/<archivo>.dump`.
   Restaurar de verdad: `docker compose stop app` y
   `docker compose exec backup /scripts/restore.sh /backups/<archivo>.dump portero`.
@@ -191,7 +192,11 @@ corta y se retoma desde su checkpoint.
   y `PORTERO_ALERT_TELEGRAM_CHAT`, Telegram): una unidad que falla o queda
   bloqueada `--alert-after` veces seguidas (default 3; un solo aviso, no uno
   por intento), cuando se recupera, y cuando el último backup de
-  `--backup-dir` tiene más de `--backup-max-age` (26 h).
+  `--backup-dir` tiene más de `--backup-max-age` (26 h). También cuando una
+  página de la web falla dos revisiones seguidas: el servidor se pide a sí
+  mismo `/`, `/estadisticas` y `/barrios` cada 5 minutos
+  (`--page-check-paths`, `--page-check-every`; con 0 no revisa). `/healthz`
+  solo dice que el proceso vive; esto detecta una página que da error.
 - En una Mac, si el equipo se suspende el crawler se frena y retoma solo.
 
 ### Actualizar solo con cada release

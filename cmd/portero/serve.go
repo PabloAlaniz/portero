@@ -13,7 +13,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/pabloalaniz/portero/internal/adapters/backup"
 	"github.com/pabloalaniz/portero/internal/adapters/passwords"
 	"github.com/pabloalaniz/portero/internal/adapters/store/pgstore"
 	"github.com/pabloalaniz/portero/internal/adapters/store/querycache"
@@ -39,6 +38,8 @@ type serveFlags struct {
 	sitemapEvery           time.Duration
 	backupDir              string
 	backupMaxAge           time.Duration
+	pageCheckEvery         time.Duration
+	pageCheckPaths         []string
 	alertAfter             int
 	workers                int
 	once                   bool
@@ -69,6 +70,8 @@ Cada worker tiene su propio fetcher; con más de uno conviene usar proxies.`,
 	fl.StringVar(&f.addr, "addr", ":8080", "dirección de la interfaz web (vacío = sin web)")
 	fl.StringVar(&f.backupDir, "backup-dir", "", "carpeta de backups (*.dump) a vigilar: avisa si el último es viejo (vacío = no vigilar)")
 	fl.DurationVar(&f.backupMaxAge, "backup-max-age", 26*time.Hour, "antigüedad máxima del último backup antes de avisar")
+	fl.DurationVar(&f.pageCheckEvery, "page-check-every", 5*time.Minute, "cada cuánto pedir las páginas de --page-check-paths y avisar si fallan (0 = no revisar)")
+	fl.StringSliceVar(&f.pageCheckPaths, "page-check-paths", []string{"/", "/estadisticas", "/barrios"}, "páginas de la web a revisar")
 	fl.IntVar(&f.alertAfter, "alert-after", 3, "fallas seguidas de una unidad para avisar a los canales de operación")
 	fl.BoolVar(&f.signup, "signup", true, "permitir que cualquiera cree una cuenta desde la web (para favoritos)")
 	fl.BoolVar(&f.contributions, "contributions", true, "recibir aportes de la comunidad por /api/v1 (lo que suben las búsquedas de la CLI)")
@@ -205,8 +208,11 @@ func runServe(parent context.Context, g *globalFlags, f serveFlags) error {
 		wg.Add(1)
 		go func() { defer wg.Done(); _ = sw.Run(ctx, f.sitemapEvery) }()
 	}
-	if run := startBackupMonitor(ctx, sysDeps, f.backupDir, f.backupMaxAge, ops, backup.Dir{Path: f.backupDir}); run != nil {
-		logger.Info("vigilando backups", "dir", f.backupDir, "max", f.backupMaxAge)
+	monitors, err := opsMonitors(ctx, sysDeps, f, ops)
+	if err != nil {
+		return err
+	}
+	for _, run := range monitors {
 		wg.Add(1)
 		go func() { defer wg.Done(); _ = run() }()
 	}
