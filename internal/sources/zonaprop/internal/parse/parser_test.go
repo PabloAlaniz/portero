@@ -104,6 +104,12 @@ func TestApplyLocationTree(t *testing.T) {
 	if gba.Zone != "Los Lagos" || gba.Neighborhood != "Nordelta" || gba.City != "Tigre" || gba.Province != "GBA Norte" {
 		t.Errorf("GBA: %+v", gba)
 	}
+	// Los nombres llegan a veces con espacios de más.
+	var mza domain.Location
+	parse.ApplyLocationTree(&mza, []parse.LocNode{{Name: " Godoy Cruz", Label: "CIUDAD"}, {Name: "Mendoza ", Label: "PROVINCIA"}})
+	if mza.City != "Godoy Cruz" || mza.Province != "Mendoza" {
+		t.Errorf("espacios: %+v", mza)
+	}
 }
 
 type stubParser struct {

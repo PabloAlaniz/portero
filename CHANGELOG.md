@@ -28,6 +28,11 @@ release en GitHub las arma goreleaser a partir de ellos.
 
 - `portero detail <id>` con solo el id del aviso daba 403 en Zonaprop: el
   sitio rechaza esa forma de URL. Ahora usa una que redirige a la ficha.
+- Web: `/zonas` y las páginas de barrio contaban distinto los avisos de una
+  misma zona (una incluía emprendimientos y la otra no). Ahora ninguna los
+  cuenta.
+- Zonaprop: los nombres de ubicación con espacios de más («Mendoza ») ya no
+  parten una provincia en dos.
 
 ## [0.3.0] - 2026-12-28
 

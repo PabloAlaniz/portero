@@ -48,7 +48,8 @@ func (d *DB) SaveSitemap(ctx context.Context, entries []domain.SitemapEntry, res
 	return inserted, err
 }
 
-// freshnessZonesSQL: zonas con avisos activos, su último dato y cuántos
+// freshnessZonesSQL: zonas con avisos activos (sin emprendimientos, igual que
+// las páginas de barrio, para que los números coincidan), su último dato y cuántos
 // aportantes las vieron en 30 días (por run_listings → runs → contributions).
 const freshnessZonesSQL = `WITH recent AS (
 	SELECT DISTINCT rl.listing_id, c.contributor_id
@@ -61,6 +62,7 @@ SELECT l.city, l.neighborhood, COUNT(DISTINCT l.id), MAX(l.last_seen_at), COUNT(
 FROM listings l
 LEFT JOIN recent ON recent.listing_id = l.id
 WHERE l.delisted_at IS NULL AND l.neighborhood <> ''
+	AND l.posting_type <> '` + domain.PostingDevelopment + `'
 GROUP BY l.city, l.neighborhood
 ORDER BY MAX(l.last_seen_at) DESC, COUNT(DISTINCT l.id) DESC
 LIMIT 500`
