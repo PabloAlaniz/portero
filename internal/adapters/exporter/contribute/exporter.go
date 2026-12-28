@@ -38,7 +38,8 @@ type Options struct {
 	FirstBodies int
 	// MaxBodies por parte (el servidor acepta hasta 60).
 	MaxBodies int
-	// MaxListings por parte: una corrida más grande se sube en varias.
+	// MaxListings por parte: una corrida más grande se sube en varias, y
+	// cada parte sale apenas se cierra, sin esperar al final de la corrida.
 	MaxListings int
 	Now         func() time.Time
 }
@@ -54,7 +55,7 @@ func (o Options) withDefaults() Options {
 		o.MaxBodies = 50
 	}
 	if o.MaxListings <= 0 {
-		o.MaxListings = 10000
+		o.MaxListings = DefaultPartListings
 	}
 	if o.Now == nil {
 		o.Now = time.Now
@@ -65,7 +66,14 @@ func (o Options) withDefaults() Options {
 	return o
 }
 
-// Exporter escribe la corrida en disco y la sube al terminar. Implementa
+// DefaultPartListings es el tamaño de cada parte de una corrida: unas quince
+// páginas de resultados. Con partes chicas una corrida larga aparece en la
+// web a medida que avanza, y un corte de luz pierde a lo sumo una parte.
+const DefaultPartListings = 500
+
+// Exporter escribe la corrida en disco y la sube por partes: cada parte
+// cerrada sale en segundo plano mientras la corrida sigue, y la última al
+// terminar. Implementa
 // ports.ListingExporter y ports.RunRecorder.
 type Exporter struct {
 	o  Options
@@ -90,13 +98,13 @@ func NewExporter(o Options) *Exporter {
 }
 
 // StartRun implementa ports.RunRecorder.
-func (e *Exporter) StartRun(_ context.Context, searchKey string, at time.Time) error {
+func (e *Exporter) StartRun(ctx context.Context, searchKey string, at time.Time) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	return e.start(searchKey, at)
+	return e.start(ctx, searchKey, at)
 }
 
-func (e *Exporter) start(searchKey string, at time.Time) error {
+func (e *Exporter) start(ctx context.Context, searchKey string, at time.Time) error {
 	if e.started {
 		return errors.New("ya hay una corrida en curso")
 	}
@@ -104,6 +112,8 @@ func (e *Exporter) start(searchKey string, at time.Time) error {
 		Source: e.o.Source, SearchKey: searchKey, Command: e.o.Command, ClientVersion: e.o.ClientVersion, StartedAt: at.UTC(),
 	}
 	e.started, e.total, e.pages, e.bodyURLs = true, 0, 0, map[string]bool{}
+	// Lo que quedó pendiente de corridas anteriores sale ahora, no al final.
+	e.o.Uploader.FlushAsync(ctx)
 	return e.openPart()
 }
 
@@ -118,7 +128,7 @@ func (e *Exporter) openPart() error {
 
 // Write implementa ports.ListingExporter. Si no se llamó a StartRun (p. ej.
 // `portero detail`), la corrida arranca sola con el nombre del comando.
-func (e *Exporter) Write(_ context.Context, ls ...domain.Listing) error {
+func (e *Exporter) Write(ctx context.Context, ls ...domain.Listing) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if !e.started {
@@ -126,7 +136,7 @@ func (e *Exporter) Write(_ context.Context, ls ...domain.Listing) error {
 		if e.o.Source == "" && len(ls) > 0 {
 			e.o.Source = ls[0].Source
 		}
-		if err := e.start(e.o.Command, e.o.Now()); err != nil {
+		if err := e.start(ctx, e.o.Command, e.o.Now()); err != nil {
 			return err
 		}
 	}
@@ -144,7 +154,7 @@ func (e *Exporter) Write(_ context.Context, ls ...domain.Listing) error {
 			continue
 		}
 		if e.part.listings >= e.o.MaxListings {
-			if err := e.rotate(); err != nil {
+			if err := e.rotate(ctx); err != nil {
 				return err
 			}
 		}
@@ -180,11 +190,13 @@ func (e *Exporter) writeEvidence(wanted map[string]bool) error {
 	return nil
 }
 
-// rotate cierra la parte actual (incompleta) y abre otra con la misma meta.
-func (e *Exporter) rotate() error {
+// rotate cierra la parte actual (incompleta), la manda a subir sin frenar la
+// corrida y abre otra con la misma meta.
+func (e *Exporter) rotate(ctx context.Context) error {
 	if err := e.part.finish(domain.ContributionEnd{Complete: false, FinishedAt: e.o.Now().UTC()}); err != nil {
 		return err
 	}
+	e.o.Uploader.FlushAsync(ctx)
 	e.bodyURLs = map[string]bool{}
 	return e.openPart()
 }
@@ -205,6 +217,9 @@ func (e *Exporter) FinishRun(ctx context.Context, complete bool, at time.Time) (
 		return ports.RunSummary{}, err
 	}
 	e.part = nil
+	// Las partes anteriores pueden estar subiendo: se espera a que terminen
+	// y se sube lo que quede, en orden.
+	e.o.Uploader.Wait()
 	e.o.Uploader.Flush(context.WithoutCancel(ctx))
 	return ports.RunSummary{Seen: e.total}, nil
 }

@@ -53,7 +53,7 @@ func (d *DB) Series(ctx context.Context, f domain.ListingFilter, cur domain.Curr
 	news AS (
 		SELECT w.wk, COUNT(*) AS n FROM weeks w
 		JOIN base b ON b.first_seen_at >= w.wk AND b.first_seen_at < w.wk + interval '1 week'
-		 AND b.first_run_id IS NOT NULL AND b.first_run_id NOT IN (SELECT MIN(id) FROM runs GROUP BY search_key)
+		 AND b.first_run_id IS NOT NULL AND b.first_run_id NOT IN (` + initialRunsSQL + `)
 		GROUP BY w.wk
 	),
 	gone AS (

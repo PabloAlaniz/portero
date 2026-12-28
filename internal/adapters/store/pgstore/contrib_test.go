@@ -225,3 +225,47 @@ func TestSaveContributionKeepsOtherContributorsListings(t *testing.T) {
 		t.Errorf("no se pudo corregir el aviso de una clave deshabilitada: %q", title)
 	}
 }
+
+// Una corrida que llega en varias partes es una sola carga inicial: los
+// avisos de la segunda parte no son "nuevos". Los de una corrida posterior sí.
+func TestPartsOfFirstRunAreNotNew(t *testing.T) {
+	ctx := context.Background()
+	d, _ := openTest(t)
+	t0 := time.Date(2026, 11, 2, 12, 0, 0, 0, time.UTC) // lunes
+	a, _ := d.CreateContributor(ctx, "a", t0)
+	part := func(started, received time.Time, ids ...string) {
+		t.Helper()
+		var ls []domain.Listing
+		for _, id := range ids {
+			ls = append(ls, withID(listing(1_000_000, 0, received), id))
+		}
+		rec := ports.ContributionRecord{
+			ContributorID: a.ID, Status: domain.ContributionAccepted, ReceivedAt: received,
+			Meta: domain.ContributionMeta{SearchKey: "alquiler/departamentos/palermo", Command: "crawl", StartedAt: started},
+			End:  domain.ContributionEnd{Listings: len(ls), FinishedAt: received},
+		}
+		if _, err := d.SaveContribution(ctx, rec, ls); err != nil {
+			t.Fatal(err)
+		}
+	}
+	part(t0, t0.Add(5*time.Minute), "1", "2")
+	part(t0, t0.Add(10*time.Minute), "3", "4") // misma corrida, segunda parte
+	next := t0.Add(24 * time.Hour)
+	part(next, next.Add(5*time.Minute), "1", "2", "3", "4", "5") // otra corrida: el 5 es nuevo
+
+	f := domain.ListingFilter{Operation: domain.OperationRent}
+	ser, err := d.Series(ctx, f, domain.CurrencyARS, 1, next.Add(time.Hour))
+	if err != nil || len(ser.Points) != 1 {
+		t.Fatalf("serie: %+v, %v", ser, err)
+	}
+	if got := ser.Points[0].New; got != 1 {
+		t.Errorf("nuevos de la semana = %d, quiero 1 (solo el de la segunda corrida)", got)
+	}
+	ch, err := d.FilterChanges(ctx, f, t0.Add(-time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ch.New) != 1 || ch.New[0].ID != "5" {
+		t.Errorf("avisos nuevos = %+v, quiero solo el 5", ch.New)
+	}
+}
