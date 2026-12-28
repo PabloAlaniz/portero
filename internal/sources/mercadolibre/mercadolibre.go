@@ -146,17 +146,13 @@ func (s *Source) ListingID(rawURL string) (string, bool) {
 // relativa a él.
 func (s *Source) Owns(rawURL string) bool { return s.site.toSite(rawURL) != "" }
 
-// verificationPath es la página a la que el sitio manda un pedido que no
-// quiere responder (pasa desde IPs de datacenter): pide iniciar sesión.
-const verificationPath = "/gz/account-verification"
-
-// Blocked implementa ports.BlockDetector.
+// Blocked implementa ports.BlockDetector: el sitio manda los pedidos que no
+// quiere responder a una página de verificación (inicio de sesión o captcha).
 func (s *Source) Blocked(finalURL string) (string, bool) {
-	u, err := url.Parse(strings.TrimSpace(finalURL))
-	if err != nil || !s.Owns(finalURL) || !strings.HasPrefix(u.Path, verificationPath) {
+	if !inmuebles.IsVerificationURL(s.site.toSite(finalURL)) {
 		return "", false
 	}
-	return "el sitio pidió verificar la cuenta", true
+	return "el sitio pidió una verificación en vez de responder", true
 }
 
 // ParseListingPage implementa ports.Source.
