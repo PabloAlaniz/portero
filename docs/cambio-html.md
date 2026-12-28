@@ -45,7 +45,7 @@ el DOM ya hidratado, sin `__PRELOADED_STATE__`).
 FECHA=$(date +%F)
 portero fetch --source zonaprop /departamentos-alquiler-palermo.html \
   -o testdata/zonaprop/listing_palermo_p1_$FECHA.html.gz
-portero fetch --source zonaprop /propiedades/clasificado/-48845214.html \
+portero fetch --source zonaprop /propiedades/-48845214.html \
   -o testdata/zonaprop/detail_48845214_$FECHA.html.gz
 ```
 

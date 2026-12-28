@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/pabloalaniz/portero/internal/domain"
 	"github.com/pabloalaniz/portero/internal/ports"
@@ -12,6 +13,20 @@ import (
 type Favorites struct {
 	repo  ports.FavoritesRepo
 	clock ports.Clock
+	// details pide la ficha de un aviso recién guardado, para que sus
+	// vistas aparezcan sin esperar a la revisión diaria (opcional).
+	details DetailRequester
+}
+
+// DetailRequester pide leer fichas (lo implementa la cola de fichas).
+type DetailRequester interface {
+	EnqueueDetails(ctx context.Context, ids []string, priority int, freshAfter, now time.Time) (int, error)
+}
+
+// WithDetails hace que guardar un favorito pida su ficha.
+func (f *Favorites) WithDetails(q DetailRequester) *Favorites {
+	f.details = q
+	return f
 }
 
 // NewFavorites construye el caso de uso.
@@ -107,7 +122,16 @@ func (f *Favorites) Toggle(ctx context.Context, userID, listID int64, listingID 
 
 // Add guarda un aviso en una lista (sin efecto si ya estaba).
 func (f *Favorites) Add(ctx context.Context, userID, listID int64, listingID string) error {
-	return f.repo.AddFavorite(ctx, userID, listID, listingID, f.clock.Now())
+	now := f.clock.Now()
+	if err := f.repo.AddFavorite(ctx, userID, listID, listingID, now); err != nil {
+		return err
+	}
+	if f.details != nil {
+		// Guardar el favorito no depende de la cola: si falla el pedido, la
+		// revisión diaria lo vuelve a intentar.
+		_, _ = f.details.EnqueueDetails(ctx, []string{listingID}, detailPriorityTarget, now.Add(-detailFresh), now)
+	}
+	return nil
 }
 
 // Remove quita un aviso de una lista.

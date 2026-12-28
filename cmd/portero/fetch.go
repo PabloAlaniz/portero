@@ -24,7 +24,7 @@ func newFetchCmd(g *globalFlags) *cobra.Command {
 		Use:   "fetch <url|ruta>",
 		Short: "Guarda el HTML crudo de una página de una fuente (para fixtures de tests)",
 		Example: `  portero fetch /departamentos-alquiler-palermo.html -o testdata/zonaprop/listing_palermo_p1_2026-11-02.html.gz
-  portero fetch /propiedades/clasificado/-48845214.html -o ficha.html`,
+  portero fetch /propiedades/-48845214.html -o ficha.html`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if out == "" {
