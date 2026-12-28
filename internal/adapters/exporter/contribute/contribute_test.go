@@ -321,3 +321,103 @@ func TestUploaderRegistersKeyOnFirstUpload(t *testing.T) {
 		t.Fatalf("credenciales: %+v %v", c, err)
 	}
 }
+
+// Las partes cerradas se suben mientras la corrida sigue, sin esperar a
+// FinishRun.
+func TestPartsUploadDuringRun(t *testing.T) {
+	srv, up, fetch, ex := setup(t, func(o *Options) { o.MaxListings = 2 })
+	ctx := context.Background()
+	_ = ex.StartRun(ctx, "k", time.Now())
+	_ = ex.Write(ctx, page(t, fetch, "https://www.portal.test/a.html", "1", "2", "3")...)
+	up.Wait() // la corrida sigue abierta
+	srv.mu.Lock()
+	got := len(srv.received)
+	srv.mu.Unlock()
+	if got != 1 {
+		t.Fatalf("partes subidas antes de terminar: %d, quiero 1", got)
+	}
+	if end := srv.received[0][len(srv.received[0])-1].End; end.Complete || end.Listings != 2 {
+		t.Errorf("la parte intermedia va incompleta y con sus avisos: %+v", end)
+	}
+	if _, err := ex.FinishRun(ctx, true, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if len(srv.received) != 2 {
+		t.Fatalf("partes al terminar: %d, quiero 2", len(srv.received))
+	}
+	if end := srv.received[1][len(srv.received[1])-1].End; !end.Complete || end.Listings != 1 {
+		t.Errorf("la última parte cierra la corrida: %+v", end)
+	}
+}
+
+// Si el servidor no responde durante la corrida, las partes quedan
+// pendientes y salen todas juntas cuando vuelve.
+func TestPartsWaitForServer(t *testing.T) {
+	srv, up, fetch, ex := setup(t, func(o *Options) { o.MaxListings = 1 })
+	srv.setStatus(http.StatusServiceUnavailable)
+	ctx := context.Background()
+	_ = ex.StartRun(ctx, "k", time.Now())
+	_ = ex.Write(ctx, page(t, fetch, "https://www.portal.test/a.html", "1", "2", "3")...)
+	up.Wait()
+	srv.setStatus(http.StatusOK)
+	if _, err := ex.FinishRun(ctx, true, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if len(srv.received) != 3 {
+		t.Fatalf("partes: %d, quiero 3", len(srv.received))
+	}
+	for i, lines := range srv.received {
+		if id := lines[len(lines)-2].Listing.ID; id != []string{"1", "2", "3"}[i] {
+			t.Errorf("parte %d: aviso %s (las partes se suben en orden)", i, id)
+		}
+	}
+}
+
+// Una corrida cortada de golpe deja un .part sin cerrar: pasado el margen se
+// rescata como aporte incompleto.
+func TestAbandonedPartIsRecovered(t *testing.T) {
+	srv, up, fetch, ex := setup(t)
+	ctx := context.Background()
+	_ = ex.StartRun(ctx, "k", time.Now())
+	_ = ex.Write(ctx, page(t, fetch, "https://www.portal.test/a.html", "1", "2")...)
+	// El proceso muere: lo escrito llega al disco, el aporte no se cierra.
+	if err := ex.part.zw.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	_ = ex.part.f.Close()
+
+	if p, _ := up.Pending(); len(p) != 0 {
+		t.Fatalf("un .part reciente puede ser de una corrida viva: %v", p)
+	}
+	old := time.Now().Add(-staleParts - time.Hour)
+	if err := os.Chtimes(ex.part.path, old, old); err != nil {
+		t.Fatal(err)
+	}
+	if res := up.Flush(ctx); res.Uploaded != 1 {
+		t.Fatalf("flush: %+v", res)
+	}
+	lines := srv.received[0]
+	end := lines[len(lines)-1].End
+	if lines[0].Meta == nil || lines[0].Meta.SearchKey != "k" || end == nil || end.Complete || end.Listings != 2 || end.Evidence != 1 {
+		t.Fatalf("aporte rescatado: meta=%+v end=%+v", lines[0].Meta, end)
+	}
+	if m, _ := filepath.Glob(filepath.Join(up.dir, "*"+partExt)); len(m) != 0 {
+		t.Errorf("quedó el .part: %v", m)
+	}
+}
+
+// Un .part abandonado sin avisos no se sube: se borra.
+func TestAbandonedEmptyPartIsRemoved(t *testing.T) {
+	srv, up, _, ex := setup(t)
+	_ = ex.StartRun(context.Background(), "k", time.Now())
+	_ = ex.part.zw.Flush()
+	_ = ex.part.f.Close()
+	old := time.Now().Add(-staleParts - time.Hour)
+	_ = os.Chtimes(ex.part.path, old, old)
+	if res := up.Flush(context.Background()); res.Uploaded != 0 {
+		t.Fatalf("flush: %+v", res)
+	}
+	if m, _ := filepath.Glob(filepath.Join(up.dir, "*")); len(m) != 0 || len(srv.received) != 0 {
+		t.Errorf("quedaron archivos o subidas: %v, %d", m, len(srv.received))
+	}
+}
