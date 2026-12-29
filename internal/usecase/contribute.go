@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/pabloalaniz/portero/internal/domain"
 	"github.com/pabloalaniz/portero/internal/ports"
@@ -36,13 +37,17 @@ type ContributionLimits struct {
 	// servidor, se verifican bajando su ficha del sitio real (0 = no se
 	// verifica contra el sitio). Ver spotCheck.
 	SpotChecks int
+	// SpotCheckBudget es el tiempo máximo de esa verificación. Corre dentro
+	// del pedido de subida, así que tiene que entrar con margen en lo que
+	// espera un proxy delante del servidor.
+	SpotCheckBudget time.Duration
 }
 
 // DefaultContributionLimits son los límites por defecto.
 var DefaultContributionLimits = ContributionLimits{
 	MaxListings: 10000, MaxEvidenceBody: 60, MaxBodyBytes: 4 << 20, MaxMismatch: 0.05,
 	MaxListingBytes: 256 << 10, MaxListingsSize: 96 << 20,
-	SpotChecks: 3,
+	SpotChecks: 3, SpotCheckBudget: 45 * time.Second,
 }
 
 // Contributions recibe aportes de la comunidad: registra claves anónimas,
@@ -54,8 +59,9 @@ type Contributions struct {
 	sources      ports.SourceCatalog
 	clock        ports.Clock
 	limits       ContributionLimits
-	// loader baja fichas del sitio real para el spot-check (con el ritmo y
-	// los reintentos de siempre); sin Fetcher no hay spot-check.
+	// loader baja fichas del sitio real para el spot-check, con el ritmo de
+	// siempre pero un solo intento por ficha: quien sube está esperando la
+	// respuesta. Sin Fetcher no hay spot-check.
 	loader pageLoader
 	// pick elige un índice al azar en [0, n); los tests lo fijan.
 	pick func(n int) int
@@ -69,6 +75,7 @@ func NewContributions(contributors ports.ContributorRepo, repo ports.Contributio
 	if limits == (ContributionLimits{}) {
 		limits = DefaultContributionLimits
 	}
+	d.Retry.MaxAttempts = 1
 	return &Contributions{
 		contributors: contributors, repo: repo, sources: d.Sources, clock: d.Clock, limits: limits,
 		loader: pageLoader{d: d}, pick: mrand.IntN,
@@ -176,7 +183,9 @@ func (r spotResult) failed() bool { return r.mismatched > 0 }
 // su ficha del sitio real. Un aviso inventado no tiene ficha o tiene otro
 // precio. Las fichas que no se pueden leer (challenge, red, HTML que cambió)
 // no cuentan para ningún lado, pero si no se pudo leer ninguna el aporte no
-// se acepta (ver Ingest). La URL de cada aviso ya se validó en readListing:
+// se acepta (ver Ingest). La verificación termina antes si el sitio frena al
+// servidor (las fichas que siguen correrían la misma suerte) o si se acaba
+// SpotCheckBudget; vale lo que se haya comparado hasta ahí. La URL de cada aviso ya se validó en readListing:
 // tiene la forma exacta de una ficha de la fuente, así que el aportante no
 // elige qué otra ruta del sitio pide el servidor, y una ficha ilegible es una
 // falla del servidor o del sitio.
@@ -191,11 +200,21 @@ func (c *Contributions) spotCheck(ctx context.Context, in contributionInput) spo
 		idx[i] = i
 	}
 	r.wanted = min(c.limits.SpotChecks, len(idx))
+	sctx := ctx
+	if c.limits.SpotCheckBudget > 0 {
+		var cancel context.CancelFunc
+		sctx, cancel = context.WithTimeout(ctx, c.limits.SpotCheckBudget)
+		defer cancel()
+	}
+loop:
 	for n := range r.wanted {
+		if sctx.Err() != nil {
+			break
+		}
 		j := n + c.pick(len(idx)-n) // Fisher-Yates parcial
 		idx[n], idx[j] = idx[j], idx[n]
 		l := in.listings[idx[n]]
-		live, err := c.loader.loadDetail(ctx, in.src, l.URL)
+		live, err := c.loader.loadDetail(sctx, in.src, l.URL)
 		switch {
 		case err == nil:
 			cmp := domain.CompareEvidence(domain.VerifiedPages{Details: map[string]domain.Listing{l.ID: live}},
@@ -211,9 +230,17 @@ func (c *Contributions) spotCheck(ctx context.Context, in contributionInput) spo
 			r.mismatched++
 		case ctx.Err() != nil:
 			return r
+		case sctx.Err() != nil:
+			break loop
+		case ports.IsChallenge(err):
+			log.Warn("aportes: el sitio frenó la verificación", "url", l.URL, "error", err)
+			return r
 		default:
 			log.Warn("aportes: no se pudo verificar una ficha contra el sitio", "url", l.URL, "error", err)
 		}
+	}
+	if r.checked < r.wanted && ctx.Err() == nil && sctx.Err() != nil {
+		log.Warn("aportes: se acabó el tiempo de verificación", "comparadas", r.checked, "de", r.wanted)
 	}
 	return r
 }
