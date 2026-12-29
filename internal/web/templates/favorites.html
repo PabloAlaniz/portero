@@ -1,25 +1,26 @@
 {{define "content"}}{{$d := .Data}}
 <div class="page-head">
   <div><h1>Favoritos</h1>
-  <p class="muted">Tus listas de avisos. Marcá avisos con ☆ desde la exploración o la ficha.</p></div>
+  <p class="muted">Tus listas de avisos. Para guardar uno, tocá el señalador que tiene al lado en Explorar o en su página.</p></div>
 </div>
 {{with $d.Error}}<div class="alert alert-error" role="alert">{{.}}</div>{{end}}
 {{if $d.Lists}}
-<div class="cards">
+<div class="table-wrap libro-wrap tabla-corta"><table class="data libro-fijo">
+  <thead><tr><th scope="col" class="col-sello">Creada</th><th scope="col">Lista</th><th scope="col" class="num">Avisos</th></tr></thead>
+  <tbody>
   {{range $d.Lists}}
-  <a class="card" href="/favoritos/{{.ID}}">
-    <h2 class="card-title">★ {{.Name}}</h2>
-    <p class="muted small">{{.Count}} {{if eq .Count 1}}aviso{{else}}avisos{{end}} · creada el {{date .CreatedAt}}</p>
-  </a>
+  <tr><td class="col-sello"><time class="sello" datetime="{{.CreatedAt.Format "2006-01-02"}}">{{stamp .CreatedAt}}</time></td>
+    <th scope="row"><a href="/favoritos/{{.ID}}">{{.Name}}</a></th><td class="num">{{.Count}}</td></tr>
   {{end}}
-</div>
+  </tbody>
+</table></div>
 {{else}}
 <div class="empty-state">
   <h2>Todavía no tenés listas</h2>
-  <p class="muted">Tocá ☆ en cualquier aviso de <a href="/">Explorar</a> y se crea la lista «Favoritos».</p>
+  <p>Tocá el señalador de cualquier aviso en <a href="/explore">Explorar</a> y se crea la lista «Favoritos».</p>
 </div>
 {{end}}
-<section class="section panel narrow">
+<section class="seccion narrow">
   <h2>Nueva lista</h2>
   <form method="post" action="/favoritos" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">

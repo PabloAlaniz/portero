@@ -6,20 +6,20 @@
 <div class="page-head">
   <div>
     <h1>{{$t.Title}}</h1>
-    <p class="muted">{{if $t.Address}}{{$t.Address}} · {{end}}{{if $t.Neighborhood}}{{$t.Neighborhood}} · {{end}}{{$t.PropertyType}} · {{$v.Target.Operation}}
-      {{if $t.DelistedAt}} · <span class="badge badge-failed">Dado de baja el {{dateptr $t.DelistedAt}}</span>{{end}}</p>
-    <p class="muted small">Competencia: {{$v.Comparison.Criteria.Summary}} · {{len $d.Active}} activos{{if $d.Delisted}}, {{len $d.Delisted}} dados de baja{{end}} · se revisa cada día{{with $v.Comparison.LastRefreshedAt}} (última vez {{dateptr .}}){{end}}</p>
+    <p class="muted">{{if $t.Address}}{{$t.Address}} · {{end}}{{if $t.Neighborhood}}{{$t.Neighborhood}} · {{end}}{{$t.PropertyType}} · {{opLabel $v.Target.Operation}}
+      {{if $t.DelistedAt}} · <strong class="t-salio">Salió el {{dateptr $t.DelistedAt}}</strong>{{end}}</p>
+    <p class="muted small">Competencia: {{$v.Comparison.Criteria.Summary}} · {{len $d.Active}} activos{{if $d.Delisted}}, {{len $d.Delisted}} que salieron{{end}} · se revisa cada día{{with $v.Comparison.LastRefreshedAt}} (última vez {{dateptr .}}){{end}}</p>
   </div>
   <div class="actions no-print">
-    <button class="btn btn-ghost" type="button" data-print>Imprimir / PDF</button>
-    <a class="btn btn-ghost" href="{{listingPath $t.ID}}">Ficha en la base</a>
-    {{if not $d.Public}}<a class="btn btn-ghost" href="/comparar/{{$v.Comparison.ID}}/export.csv">Exportar CSV</a>{{end}}
+    <button class="btn" type="button" data-print>Imprimir / PDF</button>
+    <a class="btn" href="{{listingPath $t.ID}}">Su historial</a>
+    {{if not $d.Public}}<a class="btn" href="/comparar/{{$v.Comparison.ID}}/export.csv">Exportar CSV</a>{{end}}
     <a class="btn btn-primary" href="{{$t.URL}}" target="_blank" rel="noopener noreferrer">Ver en {{sourceName $t.ID}} ↗</a>
   </div>
 </div>
 <p class="print-only print-meta">Informe generado el {{datetime $d.Now}} · Portero · {{$t.URL}}</p>
 {{if not $d.Public}}
-{{if $d.Stale}}<div class="alert no-print" role="status">No se pudo leer la ficha del aviso en este momento (anti-bot o sin respuesta): se usa lo último guardado. Se vuelve a intentar en segundo plano.</div>{{end}}
+{{if $d.Stale}}<div class="alert no-print" role="status">No se pudo leer el aviso en este momento: se usa lo último guardado y se vuelve a intentar solo.</div>{{end}}
 {{template "pending-box" $d.PendingBox}}
 {{end}}
 
@@ -32,21 +32,23 @@
 
 <section class="section" aria-labelledby="cmp-position">
   <h2 id="cmp-position">Posición frente a {{$s.Count}} {{if eq $s.Count 1}}competidor{{else}}competidores{{end}}</h2>
-  <div class="tiles">
+  <div class="table-wrap tabla-media"><table class="data">
+    <thead><tr><th scope="col">Qué se compara</th><th scope="col" class="num">Este aviso</th><th scope="col" class="num">Mediana del grupo</th>
+      <th scope="col" class="num">La mitad está entre</th><th scope="col">Dónde queda</th></tr></thead>
+    <tbody>
     {{range $s.Metrics}}{{$m := .}}
-    <div class="tile">
-      <div class="tile-label">{{.Label}}</div>
-      <div class="tile-value">{{if .HasTarget}}{{metricValue $m .Target}}{{else}}<span class="muted">–</span>{{end}}</div>
+    <tr><th scope="row">{{.Label}}</th>
+      <td class="num col-precio">{{if .HasTarget}}{{metricValue $m .Target}}{{else}}<span class="muted">–</span>{{end}}</td>
       {{if .Valid}}
-      <div class="tile-sub">Mediana {{metricValue $m .P50}} · {{metricValue $m .P25}} a {{metricValue $m .P75}}</div>
-      {{if .HasTarget}}{{$vs := vsMedian $m}}
-      <meter class="rank" min="0" max="100" low="25" high="75" optimum="50" value="{{round .Rank}}" aria-label="Percentil en el grupo">{{round .Rank}}</meter>
-      <div class="tile-sub">Percentil {{round .Rank}} de {{.N}}{{with $vs}} · {{pct .}} vs la mediana{{end}}</div>
-      {{end}}
-      {{else}}<div class="tile-sub">Sin datos en el grupo</div>{{end}}
-    </div>
+      <td class="num">{{metricValue $m .P50}}</td>
+      <td class="num">{{metricValue $m .P25}} y {{metricValue $m .P75}}</td>
+      <td class="col-barra">{{if .HasTarget}}{{$vs := vsMedian $m}}<meter class="rank" min="0" max="100" low="25" high="75" optimum="50" value="{{round .Rank}}" aria-label="Percentil en el grupo">{{round .Rank}}</meter>
+        <span class="sub">Percentil {{round .Rank}} de {{.N}}{{with $vs}} · {{pct .}} contra la mediana{{end}}</span>{{else}}<span class="muted">–</span>{{end}}</td>
+      {{else}}<td colspan="3" class="muted">sin datos en el grupo</td>{{end}}
+    </tr>
     {{end}}
-  </div>
+    </tbody>
+  </table></div>
   <p class="hint">Precios en {{$s.Currency}}{{if $s.OtherCurrency}} ({{$s.OtherCurrency}} en otra moneda quedan afuera, sin convertir){{end}}. Superficie: cubierta o, si falta, total{{if $s.NoArea}}; {{$s.NoArea}} sin superficie no entran en el precio por m²{{end}}. Vistas medidas en {{$s.Measured}} de {{len $d.Active}}.</p>
   {{range $s.Changes}}
   <p class="muted small">Últimos {{.Days}} días: {{if .Drops}}<span class="down">{{.Drops}} {{if eq .Drops 1}}bajó{{else}}bajaron{{end}} ({{pct .DropP50}})</span>{{else}}ninguno bajó{{end}} · {{if .Rises}}<span class="up">{{.Rises}} {{if eq .Rises 1}}subió{{else}}subieron{{end}} ({{pct .RiseP50}})</span>{{else}}ninguno subió{{end}}{{if .TargetPct}} · este aviso {{pct .TargetPct}}{{end}}</p>
@@ -63,7 +65,7 @@
     {{with $c.Moves}}<figure class="chart"><figcaption>{{.Title}}</figcaption><canvas data-chart="{{json .}}" role="img" aria-label="Bajas y subas de precio de los competidores por semana"></canvas></figure>{{end}}
     {{with $c.Views}}<figure class="chart"><figcaption>{{.Title}}</figcaption><canvas data-chart="{{json .}}" role="img" aria-label="Vistas por día publicado del aviso y la mediana del grupo"></canvas></figure>{{end}}
   </div>
-  <p class="hint">La evolución se arma con lo observado desde que cada aviso está en la base: los cambios de precio se registran cada vez que se vuelve a leer el aviso y las vistas cada vez que se lee la ficha.</p>
+  <p class="hint">La evolución se arma con lo anotado desde que cada aviso entró al libro: el precio se revisa cada vez que se vuelve a leer el aviso, y las vistas, cada vez que se lee su página.</p>
 </section>
 {{end}}
 
@@ -87,7 +89,7 @@
     <tbody>
     {{template "cmp-row" (list $t 0.0 $v.TargetChanges true)}}
     {{range $d.Active}}{{template "cmp-row" (list .Row .DistanceM .Changes false)}}{{else}}
-    <tr><td colspan="10" class="empty">No hay competidores activos con estos criterios. Probá con un radio o una tolerancia más amplios, o revisá que la zona esté en la cobertura.</td></tr>
+    <tr><td colspan="10" class="empty">No hay competidores activos con estos criterios. Probá con un radio o una tolerancia más amplios. Puede que todavía nadie haya anotado esa zona.</td></tr>
     {{end}}
     </tbody>
   </table>
@@ -96,7 +98,7 @@
 
 {{if $d.Delisted}}
 <section class="section" aria-labelledby="cmp-gone">
-  <h2 id="cmp-gone">Dados de baja</h2>
+  <h2 id="cmp-gone">Salieron de publicación</h2>
   <p class="muted small">Competidores que dejaron de publicarse (vendidos, alquilados o retirados): su último precio es una referencia de cierre.</p>
   <div class="table-wrap">
   <table class="data">
@@ -113,7 +115,7 @@
 {{end}}
 
 {{if not $d.Public}}
-<section class="section panel no-print" id="compartir" aria-labelledby="cmp-share">
+<section class="section no-print narrow" id="compartir" aria-labelledby="cmp-share">
   <h2 id="cmp-share">Compartir</h2>
   {{with $d.ShareURL}}
   <p class="muted small">Cualquiera con este link ve el informe (solo lectura, sin cuenta). Los datos se actualizan solos.</p>
@@ -123,7 +125,7 @@
     <button class="btn btn-sm" type="button" data-copy="#share-url">Copiar</button>
     <form method="post" action="/comparar/{{$v.Comparison.ID}}/dejar-de-compartir">
       <input type="hidden" name="_csrf" value="{{$.CSRF}}">
-      <button class="btn btn-ghost btn-sm" type="submit">Dejar de compartir</button>
+      <button class="btn btn-sm" type="submit">Dejar de compartir</button>
     </form>
   </div>
   {{else}}
@@ -138,7 +140,7 @@
 <section class="section no-print">
   <form method="post" action="/comparar/{{$v.Comparison.ID}}/delete">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
-    <button class="btn btn-ghost btn-sm" type="submit">Borrar esta comparación</button>
+    <button class="btn btn-sm" type="submit">Borrar esta comparación</button>
   </form>
 </section>
 {{end}}
@@ -147,11 +149,11 @@
 {{/* Una fila: (list ListingRow distancia []PriceChange esElAviso). */}}
 {{define "cmp-row"}}{{$r := index . 0}}{{$dist := index . 1}}{{$chg := index . 2}}{{$me := index . 3}}
 <tr class="{{if $me}}row-target{{end}}{{if $r.DelistedAt}} row-delisted{{end}}">
-  <td class="cell-title">
+  <td class="col-aviso"><div class="cell-title">
     {{if $r.Photo}}<img src="{{$r.Photo}}" alt="" loading="lazy" width="64" height="48" class="thumb">{{else}}<span class="thumb thumb-empty" aria-hidden="true"></span>{{end}}
-    <span>{{if $me}}<strong class="badge badge-running">Este aviso</strong> {{end}}<a href="{{listingPath $r.ID}}">{{truncate $r.Title 60}}</a>
-    <span class="muted small">{{$r.Address}}{{if $r.DelistedAt}} · <strong>baja {{dateptr $r.DelistedAt}}</strong>{{end}} <span class="no-print">· <a href="{{$r.URL}}" target="_blank" rel="noopener noreferrer">{{sourceName $r.ID}} ↗</a></span></span></span>
-  </td>
+    <span>{{if $me}}<strong>Este aviso</strong>{{end}}<a href="{{listingPath $r.ID}}">{{truncate $r.Title 60}}</a>
+    <span class="muted small">{{$r.Address}}{{if $r.DelistedAt}} · <strong class="t-salio">salió el {{dateptr $r.DelistedAt}}</strong>{{end}} <span class="no-print">· <a href="{{$r.URL}}" target="_blank" rel="noopener noreferrer">{{sourceName $r.ID}} ↗</a></span></span></span>
+  </div></td>
   <td class="num">{{if $me}}–{{else}}{{distance $dist}}{{end}}</td>
   <td class="num">{{money $r.Price $r.Currency}}</td>
   <td class="num">{{if $r.AreaM2}}{{num $r.AreaM2}}{{else}}–{{end}}</td>
@@ -166,7 +168,7 @@
 
 {{define "pending-box"}}
 <div id="pending" class="pending"{{if gt .Pending 0}} hx-get="/comparar/{{.ID}}/pendientes?habia=1" hx-trigger="every 10s" hx-swap="outerHTML"{{end}}>
-  {{if gt .Pending 0}}<p class="alert" role="status">Leyendo fichas de la competencia: faltan {{.Pending}}. Las vistas aparecen a medida que se leen (unos segundos por ficha); la página se actualiza sola.</p>{{end}}
+  {{if gt .Pending 0}}<p class="alert" role="status">Leyendo los avisos de la competencia: faltan {{.Pending}}. Las vistas aparecen a medida que se leen, unos segundos por aviso; la página se actualiza sola.</p>{{end}}
 </div>
 {{end}}
 

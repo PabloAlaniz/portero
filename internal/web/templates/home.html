@@ -1,30 +1,31 @@
 {{define "content"}}{{$d := .Data}}
 <div class="page-head">
   <div><h1>Mis búsquedas</h1>
-  <p class="muted">Filtros guardados sobre la base compartida. Se actualizan cuando llegan datos nuevos de cada zona.</p></div>
+  <p class="muted">Los filtros que guardaste. Cada uno se actualiza cuando alguien vuelve a anotar la zona.</p></div>
   <a class="btn btn-primary" href="/explore">Nueva búsqueda</a>
 </div>
 {{if $d.Cards}}
-<div class="cards">
+<div class="table-wrap"><table class="data libro">
+  <thead><tr><th scope="col">Búsqueda</th><th scope="col" class="num">Avisos activos</th><th scope="col" class="num">Mediana</th>
+    <th scope="col" class="num">Por m²</th><th scope="col" class="num">En 4 semanas</th></tr></thead>
+  <tbody>
   {{range $d.Cards}}
-  <a class="card" href="/searches/{{.Search.ID}}">
-    <h2 class="card-title">{{.Search.Name}}</h2>
-    <p class="muted small">{{.Search.Filter.Summary}}</p>
+  <tr>
+    <td class="col-aviso"><span class="cell-stack"><a href="/searches/{{.Search.ID}}">{{.Search.Name}}</a><span class="muted small">{{.Search.Filter.Summary}}</span></span></td>
     {{with index .Stats 0}}
-    <dl class="card-stats">
-      <div><dt>Activos</dt><dd>{{int .Count}}</dd></div>
-      <div><dt>Mediana</dt><dd>{{moneyShort .PriceP50 .Currency}}</dd></div>
-      <div><dt>{{.Currency}}/m²</dt><dd>{{if .M2Count}}{{num .M2P50}}{{else}}–{{end}}</dd></div>
-    </dl>
-    {{else}}<p class="muted small">Sin avisos activos todavía.</p>{{end}}
-    <p class="card-trend small">{{if .HasChange}}Mediana {{if lt .Change4w 0.0}}<span class="down">{{pct .Change4w}}</span>{{else if gt .Change4w 0.0}}<span class="up">{{pct .Change4w}}</span>{{else}}sin cambios{{end}} en 4 semanas{{else}}<span class="muted">{{.SinceWeeks}} {{if eq .SinceWeeks 1}}semana{{else}}semanas{{end}} de historia</span>{{end}}</p>
-  </a>
+    <td class="num" data-label="avisos activos">{{int .Count}}</td>
+    <td class="num col-precio">{{money .PriceP50 .Currency}}</td>
+    <td class="num" data-label="por m²">{{if .M2Count}}{{money .M2P50 .Currency}}{{else}}<span class="muted">–</span>{{end}}</td>
+    {{else}}<td colspan="3" class="muted">sin avisos activos todavía</td>{{end}}
+    <td class="num col-cambio">{{if .HasChange}}{{if lt .Change4w 0.0}}<span class="down">{{pct .Change4w}}</span>{{else if gt .Change4w 0.0}}<span class="up">{{pct .Change4w}}</span>{{else}}sin cambios{{end}}{{else}}<span class="muted">{{.SinceWeeks}} {{if eq .SinceWeeks 1}}semana{{else}}semanas{{end}} de historia</span>{{end}}</td>
+  </tr>
   {{end}}
-</div>
+  </tbody>
+</table></div>
 {{else}}
 <div class="empty-state">
   <h2>Todavía no guardaste búsquedas</h2>
-  <p class="muted">Elegí operación, tipo y barrios en <a href="/explore">Explorar</a> y guardala para seguir su evolución.</p>
+  <p>Elegí barrios y filtros en <a href="/explore">Explorar</a> y guardá la búsqueda para ver cómo cambian sus precios.</p>
 </div>
 {{end}}
 {{end}}

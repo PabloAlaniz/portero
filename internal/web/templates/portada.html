@@ -1,0 +1,83 @@
+{{define "description"}}portero guarda el historial de cada aviso de alquiler y venta: cuánto pedía antes, cuándo bajó y cuándo se dio de baja. Datos aportados por la gente, gratis y de código abierto.{{end}}
+{{define "content"}}{{$d := .Data}}
+<section class="hoja-hoy" aria-labelledby="hoy">
+  <p class="folio" aria-hidden="true">Folio {{folio $d.Today}}</p>
+  <p class="fecha">{{longDate $d.Today}}</p>
+  <h1 id="hoy">El libro donde queda anotado lo que <span class="t-entro">entra</span>, lo que <span class="t-salio">sale</span> y lo que <span class="t-bajo">cambia de precio</span> en los avisos de alquiler y venta.</h1>
+  <form class="buscar" method="get" action="/explore" role="search" aria-label="Buscar por barrio">
+    <fieldset class="mitades">
+      <legend class="sr-only">Operación</legend>
+      <label><input type="radio" name="op" value="alquiler" checked><span>Alquiler</span></label>
+      <label><input type="radio" name="op" value="venta"><span>Venta</span></label>
+    </fieldset>
+    <label class="sr-only" for="b-barrio">Barrio</label>
+    <input id="b-barrio" name="barrio" list="barrios-lista" placeholder="¿Qué barrio mirás?" autocomplete="off" enterkeyhint="search">
+    <datalist id="barrios-lista">{{range $d.Names}}<option value="{{.}}">{{end}}</datalist>
+    <button class="btn btn-primary" type="submit">Buscar en el libro</button>
+  </form>
+  {{if $d.Active}}<p class="hoja-nota">Hoy hay <strong>{{int $d.Active}}</strong> avisos activos anotados en <strong>{{int $d.Barrios}}</strong> barrios. <a href="/explore">Ver todos</a></p>{{end}}
+</section>
+
+<section class="seccion" aria-labelledby="ultimo">
+  <h2 id="ultimo">Lo último anotado</h2>
+  {{if $d.Entries}}
+  <ol class="asientos asientos-diario">
+    {{$dia := ""}}
+    {{range $d.Entries}}
+    <li class="asiento">
+      {{if ne $dia (stamp .At)}}<time class="sello" datetime="{{.At.Format "2006-01-02"}}">{{stamp .At}}</time>{{else}}<span class="sello sr-only">{{stamp .At}}</span>{{end}}{{$dia = stamp .At}}
+      <div class="asiento-cuerpo">
+        <p class="asiento-que"><b class="t-{{.Kind}}">{{.Word}}</b> <a href="{{listingPath .ID}}">{{truncate .Title 90}}</a></p>
+        <p class="asiento-donde">{{opLabel .Operation}}{{if .Neighborhood}} · {{.Neighborhood}}{{end}}{{if .PropertyType}} · {{.PropertyType}}{{end}}</p>
+      </div>
+      <p class="asiento-monto">{{if .Previous}}<s>{{money .Previous .Currency}}</s> {{money .Price .Currency}} <b class="t-{{.Kind}}">{{pct .Pct}}</b>{{else if .Price}}{{money .Price .Currency}}{{end}}</p>
+    </li>
+    {{end}}
+  </ol>
+  <p class="seccion-pie"><a href="/explore?op=venta&amp;tab=precios">Todos los cambios de precio en venta</a> · <a href="/explore?op=alquiler&amp;tab=precios">en alquiler</a></p>
+  {{else}}
+  <p class="vacio">Todavía no hay novedades anotadas. Aparecen cuando alguien vuelve a buscar una zona que ya está en el libro.</p>
+  {{end}}
+</section>
+
+{{with $d.Sample}}
+<section class="seccion" aria-labelledby="historial">
+  <h2 id="historial">Cada aviso guarda lo que pedía antes</h2>
+  <p class="prosa">Un portal te muestra el precio de hoy. Acá queda anotado cada cambio desde la primera vez que alguien vio el aviso. Este es uno real:</p>
+  <ol class="asientos asientos-muestra">
+    {{$prev := 0.0}}{{$n := 0}}
+    {{range .History}}{{if eq .Kind "price"}}
+    <li class="asiento">
+      <time class="sello" datetime="{{.At.Format "2006-01-02"}}">{{stamp .At}}</time>
+      <div class="asiento-cuerpo">
+        {{if eq $n 0}}<p class="asiento-que"><b class="t-entro">Entró</b> <a href="{{listingPath $d.Sample.Row.ID}}">{{truncate $d.Sample.Row.Title 80}}</a></p>
+        {{else}}{{$c := pctChange $prev .Amount}}<p class="asiento-que"><b class="{{if neg $c}}t-bajo{{else}}t-subio{{end}}">{{if neg $c}}Bajó{{else}}Subió{{end}}</b> {{pct $c}}</p>{{end}}
+      </div>
+      <p class="asiento-monto">{{money .Amount .Currency}}</p>
+    </li>
+    {{$prev = .Amount}}{{$n = add $n 1}}
+    {{end}}{{end}}
+  </ol>
+  <p class="seccion-pie"><a href="{{listingPath .Row.ID}}">Ver la página completa de este aviso</a></p>
+</section>
+{{end}}
+
+<section class="seccion" aria-labelledby="quien">
+  <h2 id="quien">Lo anota la gente que busca</h2>
+  <p class="prosa">No hay un robot central recorriendo los portales. Cada persona que busca con portero desde su computadora puede sumar lo que encontró, y así el libro crece barrio por barrio. Un barrio aparece acá cuando alguien lo buscó, y está tan al día como su última búsqueda.</p>
+  <p class="seccion-pie">{{if $d.ZonesOn}}<a class="btn" href="/zonas">Ver las zonas y cómo sumar la tuya</a>{{else}}<a class="btn" href="https://github.com/pabloalaniz/portero" rel="noopener">Cómo sumar tu zona</a>{{end}}</p>
+</section>
+
+{{if $d.Cities}}
+<section class="seccion" aria-labelledby="barrios">
+  <h2 id="barrios">Precios por barrio</h2>
+  {{range $i, $c := $d.Cities}}{{if lt $i 4}}{{with $c.Indexed}}
+  <h3 class="indice-ciudad"><a href="{{$c.Path}}">{{$c.Label}}</a></h3>
+  <ul class="indice">
+    {{range .}}<li><a href="{{.Path}}">{{.Name}}</a> <span>{{int .Active}}</span></li>{{end}}
+  </ul>
+  {{end}}{{end}}{{end}}
+  <p class="seccion-pie"><a href="/barrios">Todos los barrios</a></p>
+</section>
+{{end}}
+{{end}}

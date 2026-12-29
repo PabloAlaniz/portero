@@ -81,6 +81,7 @@ type Server struct {
 	contribIngest chan struct{}
 	mux           *http.ServeMux
 	csp           string // ver contentSecurityPolicy
+	front         portadaCache
 }
 
 var tagManagerIDRe = regexp.MustCompile(`^GTM-[A-Z0-9]{4,12}$`)
@@ -127,8 +128,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /healthz", s.healthz)
 	s.apiRoutes()
 
-	// Público: explorar la base no requiere cuenta.
-	s.mux.HandleFunc("GET /{$}", s.explore)
+	// Público: la portada y explorar la base no requieren cuenta.
+	s.mux.HandleFunc("GET /{$}", s.portada)
 	s.mux.HandleFunc("GET /explore", s.explore)
 	s.mux.HandleFunc("GET /explore/export.csv", s.exploreExport)
 	s.mux.HandleFunc("GET /listings/{source}/{id}", s.listingPage)

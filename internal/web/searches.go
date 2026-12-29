@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -83,6 +84,15 @@ type resultsData struct {
 	// Marked: avisos que el usuario tiene en alguna lista de favoritos.
 	Marked   map[string]bool
 	LoggedIn bool
+	// HasViews: algún aviso de la página tiene vistas medidas (si ninguno,
+	// la tabla no muestra esa columna).
+	HasViews bool
+	// Applied: filtros activos, cada uno con el link que lo quita (solo en
+	// la exploración). ClearURL los quita todos.
+	Applied  []appliedFilter
+	ClearURL string
+	// Empty explica una búsqueda sin avisos (nil si hay resultados).
+	Empty *emptyResults
 }
 
 func (s *Server) loadResults(r *http.Request, f domain.ListingFilter, base string) (resultsData, error) {
@@ -90,7 +100,7 @@ func (s *Server) loadResults(r *http.Request, f domain.ListingFilter, base strin
 	d := resultsData{
 		Filter: filterView{ListingFilter: f}, Base: base,
 		Tab:   q.Get("tab"),
-		Sort:  domain.ParseListingSort(q.Get("orden")),
+		Sort:  listingSort(q),
 		Page:  intParam(q, "pagina", 1, 1, 10_000),
 		Days:  intParam(q, "dias", 7, 1, 365),
 		Weeks: intParam(q, "semanas", 26, 4, 104),
@@ -105,11 +115,12 @@ func (s *Server) loadResults(r *http.Request, f domain.ListingFilter, base strin
 	if d.Stats, err = s.d.Listings.FilterStats(r.Context(), f); err != nil {
 		return d, err
 	}
-	if d.Series, err = s.d.Listings.Series(r.Context(), f, mainCurrency(f, d.Stats), d.Weeks, s.d.Clock.Now()); err != nil {
-		return d, err
-	}
-	d.Charts = seriesCharts(d.Series)
 	switch d.Tab {
+	case tabEvolution:
+		if d.Series, err = s.d.Listings.Series(r.Context(), f, mainCurrency(f, d.Stats), d.Weeks, s.d.Clock.Now()); err != nil {
+			return d, err
+		}
+		d.Charts = seriesCharts(d.Series)
 	case "nuevos", "bajas", "precios":
 		since := s.d.Clock.Now().Add(-time.Duration(d.Days) * 24 * time.Hour)
 		d.Changes, err = s.d.Listings.FilterChanges(r.Context(), f, since)
@@ -122,8 +133,21 @@ func (s *Server) loadResults(r *http.Request, f domain.ListingFilter, base strin
 	if err != nil {
 		return d, err
 	}
+	d.HasViews = slices.ContainsFunc(d.Rows, func(x domain.ListingRow) bool { return x.Views != nil })
 	d.Marked, d.LoggedIn, err = s.marked(r, d.Rows)
 	return d, err
+}
+
+// tabEvolution es la pestaña de la evolución semanal del filtro.
+const tabEvolution = "evolucion"
+
+// listingSort es el orden pedido. Sin pedido, los más nuevos primero: el
+// libro se lee por fecha.
+func listingSort(q url.Values) domain.ListingSort {
+	if !q.Has("orden") {
+		return domain.SortListingNewest
+	}
+	return domain.ParseListingSort(q.Get("orden"))
 }
 
 // mainCurrency es la moneda de la serie: la del rango de precio, la más
@@ -189,6 +213,7 @@ func (s *Server) explore(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	f.Neighborhoods = canonNeighborhoods(f.Neighborhoods, facets.Neighborhoods)
 	// La exploración es pública y siempre muestra resultados (por defecto,
 	// todo lo que hay en venta).
 	d := resultsData{Facets: facets, Filter: filterView{ListingFilter: f}, Query: filterValues(f), Base: "/explore"}
@@ -205,6 +230,18 @@ func (s *Server) explore(w http.ResponseWriter, r *http.Request) {
 	d.Search = editing
 	if editing != nil {
 		d.Query.Set("editar", strconv.FormatInt(editing.ID, 10))
+	}
+	d.Applied = appliedFilters(f, d.Query)
+	reset := url.Values{pOp: {string(f.Operation)}}
+	if editing != nil {
+		reset.Set("editar", d.Query.Get("editar"))
+	}
+	d.ClearURL = "/explore?" + reset.Encode()
+	if ferr == nil && d.Tab == "avisos" && d.Total == 0 {
+		if d.Empty, err = s.explainEmpty(r.Context(), f, d.Applied); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
 	}
 	if isHX(r) && r.Header.Get("HX-Target") == "results" {
 		s.renderBlock(w, r, http.StatusOK, "explore", "results", "", d)
@@ -313,5 +350,5 @@ func (s *Server) searchDelete(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, "/mis-busquedas", http.StatusSeeOther)
 }

@@ -10,13 +10,15 @@
 {{block "scripts" .}}{{end}}
 </head>
 <body>
-<header class="topbar">
-  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Portero en tu compu</a>
-  <nav class="nav">
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="tapa">
+  <a class="marca" href="/">portero</a>
+  <nav class="nav" aria-label="Secciones">
     <a href="/" {{if eq .Path "/"}}aria-current="page"{{end}}>Buscar</a>
   </nav>
+  <span class="who">en tu compu</span>
 </header>
-<main class="page">
+<main id="contenido" class="page">
 {{template "content" .}}
 </main>
 </body>

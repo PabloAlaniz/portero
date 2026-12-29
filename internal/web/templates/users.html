@@ -4,7 +4,7 @@
 {{with $d.Error}}<div class="alert alert-error" role="alert">{{.}}</div>{{end}}
 {{if $d.Flash}}<div class="alert alert-ok" role="status">Usuario {{$d.Flash}}.</div>{{end}}
 <div class="layout-split">
-  <section class="panel">
+  <section>
     <h2>Nuevo usuario</h2>
     <form method="post" action="/admin/users" class="stack">
       <input type="hidden" name="_csrf" value="{{.CSRF}}">
@@ -24,11 +24,11 @@
       {{range $d.Users}}
       <tr><td>{{.Email}}</td><td>{{.Name}}</td><td>{{if .IsAdmin}}Administrador{{else}}Usuario{{end}}</td><td>{{date .CreatedAt}}</td>
         <td>{{if .Active}}<span class="badge badge-done">activo</span>{{else}}<span class="badge">desactivado</span>{{end}}</td>
-        <td class="row-actions">
+        <td class="col-accion">
           <form method="post" action="/admin/users/status">
             <input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="email" value="{{.Email}}">
-            {{if .Active}}{{if ne .Email $.User.Email}}<input type="hidden" name="action" value="disable"><button class="btn btn-sm btn-ghost btn-danger" type="submit">Desactivar</button>{{end}}
-            {{else}}<input type="hidden" name="action" value="enable"><button class="btn btn-sm btn-ghost" type="submit">Reactivar</button>{{end}}
+            {{if .Active}}{{if ne .Email $.User.Email}}<input type="hidden" name="action" value="disable"><button class="btn btn-sm btn-danger" type="submit">Desactivar</button>{{end}}
+            {{else}}<input type="hidden" name="action" value="enable"><button class="btn btn-sm" type="submit">Reactivar</button>{{end}}
           </form>
         </td></tr>
       {{end}}

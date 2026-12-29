@@ -6,6 +6,24 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 (`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`); las notas de cada
 release en GitHub las arma goreleaser a partir de ellos.
 
+## [Sin publicar]
+
+### Cambiado
+
+- Web: diseño nuevo en todas las páginas y en la web local de `portero app`.
+  La portada (`/`) presenta el proyecto y las últimas novedades; el listado
+  de avisos pasa a `/explore`.
+- Explorar: los filtros aplicados quedan siempre a la vista y se quitan de a
+  uno; los títulos de la tabla siguen visibles al bajar. Una búsqueda sin
+  resultados explica cómo sumar esa zona. El orden por defecto es por más
+  nuevos.
+- La librería de gráficos se descarga solo en las páginas que tienen uno.
+
+### Arreglado
+
+- Web local: la pestaña «Comparar» del tablero fallaba si ningún aviso
+  traía tipo de propiedad.
+
 ## [0.3.1] - 2026-12-28
 
 ### Agregado

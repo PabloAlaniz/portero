@@ -5,12 +5,12 @@
 <div class="page-head">
   <div>
     <h1>{{if $d.City}}Barrios de {{$d.City.Label}}{{else}}Precios por barrio{{end}}</h1>
-    <p class="muted">Precio de alquiler y de venta de departamentos en cada barrio, según los avisos publicados que aporta la comunidad. Cada página se actualiza con los datos nuevos.</p>
+    <p class="muted">Cuánto se pide por alquilar y por comprar un departamento en cada barrio, según los avisos que anotó la gente que busca.</p>
   </div>
 </div>
 
 {{if not $d.Cities}}
-<p class="muted evolution-empty">Todavía no hay avisos con ciudad y barrio. Se completan con las búsquedas de la cobertura y los aportes (<code>portero search</code>).</p>
+<p class="muted evolution-empty">Todavía no hay barrios anotados. {{if $.ZonesOn}}<a href="/zonas">Cómo sumar el tuyo</a>.{{end}}</p>
 {{end}}
 {{range $c := $d.Cities}}
 <section class="stats-section" aria-labelledby="c-{{$c.Slug}}">
@@ -18,16 +18,17 @@
     <h2 id="c-{{$c.Slug}}">{{if $d.City}}{{$c.Label}}{{else}}<a href="{{$c.Path}}">{{$c.Label}}</a>{{end}}</h2>
     <p class="muted small">{{int $c.Active}} avisos activos en {{len $c.Places}} {{if eq (len $c.Places) 1}}barrio{{else}}barrios{{end}}.</p>
   </div></div>
-  <div class="table-wrap"><table class="data">
-    <thead><tr><th scope="col">Barrio</th><th scope="col" class="num">Avisos activos</th><th scope="col" class="num">Actualizado</th></tr></thead>
+  <div class="table-wrap libro-wrap tabla-corta"><table class="data libro-fijo">
+    <thead><tr><th scope="col" class="col-sello">Último dato</th><th scope="col">Barrio</th><th scope="col" class="num">Avisos activos</th></tr></thead>
     <tbody>
     {{range $c.Places}}
-    <tr><th scope="row"><a href="{{.Path}}">{{.Name}}</a>{{if not .Indexable}} <span class="muted small">· pocos datos</span>{{end}}</th>
-      <td class="num">{{int .Active}}</td><td class="num">{{date .LastSeen}}</td></tr>
+    <tr><td class="col-sello"><time class="sello" datetime="{{.LastSeen.Format "2006-01-02"}}">{{stamp .LastSeen}}</time></td>
+      <th scope="row"><a href="{{.Path}}">{{.Name}}</a>{{if not .Indexable}} <span class="muted small">· pocos datos</span>{{end}}</th>
+      <td class="num">{{int .Active}}</td></tr>
     {{end}}
     </tbody>
   </table></div>
 </section>
 {{end}}
-<p class="hint">Un barrio con menos de {{$d.Min}} avisos tiene pocos datos para estadísticas. Para sumar los de tu zona: <code>portero search --location &lt;barrio&gt;</code>.</p>
+<p class="hint">Con menos de {{$d.Min}} avisos, los precios de un barrio todavía no son confiables.{{if $.ZonesOn}} <a href="/zonas">Cómo sumar los de tu zona</a>.{{end}}</p>
 {{end}}

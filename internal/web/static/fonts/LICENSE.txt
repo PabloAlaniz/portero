@@ -1,0 +1,8 @@
+Archivo — Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+Chivo Mono — Copyright 2018 The Chivo Project Authors (https://github.com/Omnibus-Type/Chivo)
+
+Ambas familias se distribuyen bajo la SIL Open Font License, versión 1.1:
+https://openfontlicense.org/open-font-license-official-text/
+
+Los archivos .woff2 de esta carpeta son el subconjunto latino de las versiones
+variables publicadas por Fontsource (https://fontsource.org).

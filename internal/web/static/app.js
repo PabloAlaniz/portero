@@ -2,6 +2,42 @@
 (function () {
   "use strict";
 
+  // Chart.js pesa: se baja recién cuando la página trae un gráfico.
+  var chartSrc = document.currentScript ? document.currentScript.dataset.libGraficos : "";
+  var chartLoad = null;
+  function withChart(done) {
+    if (window.Chart) { done(); return; }
+    if (!chartSrc) return;
+    if (!chartLoad) {
+      chartLoad = new Promise(function (resolve) {
+        var s = document.createElement("script");
+        s.src = chartSrc;
+        s.onload = resolve;
+        document.head.appendChild(s);
+      });
+    }
+    chartLoad.then(done);
+  }
+
+  // Con scripts, los filtros de Explorar se abren a pedido en pantallas chicas.
+  document.documentElement.classList.add("js");
+  function syncFiltros() {
+    var panel = document.getElementById("filtros");
+    if (!panel) return;
+    var open = panel.classList.contains("is-open");
+    document.querySelectorAll("[data-toggle-filtros]").forEach(function (b) {
+      b.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-toggle-filtros]");
+    if (!b) return;
+    var panel = document.getElementById("filtros");
+    if (!panel) return;
+    panel.classList.toggle("is-open");
+    syncFiltros();
+  });
+
   // Gráficos: <canvas data-chart='{"title","labels","format","prefix","datasets":[{label,values,style,color}]}'>
   function css(name) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -66,7 +102,11 @@
   window.addEventListener("afterprint", resizeCharts);
 
   function initCharts(root) {
-    if (!window.Chart) return;
+    if (!root.querySelector("canvas[data-chart]")) return;
+    withChart(function () { drawCharts(root); });
+  }
+  function drawCharts(root) {
+    window.Chart.defaults.font.family = css("--font");
     root.querySelectorAll("canvas[data-chart]").forEach(function (el) {
       if (el.dataset.ready) return;
       el.dataset.ready = "1";
@@ -161,6 +201,22 @@
     }
   });
 
-  document.addEventListener("DOMContentLoaded", function () { initCharts(document); });
-  document.addEventListener("htmx:afterSwap", function (e) { initCharts(e.target); });
+  // Alto de la franja de filtros aplicados: los títulos de la tabla se
+  // pegan justo debajo, tenga una línea de filtros o varias.
+  var franja = window.ResizeObserver ? new ResizeObserver(medirFranja) : null;
+  function medirFranja() {
+    var el = document.querySelector(".aplicados");
+    document.documentElement.style.setProperty("--aplicados-h", (el ? el.offsetHeight : 0) + "px");
+  }
+  function seguirFranja() {
+    if (franja) {
+      franja.disconnect();
+      var el = document.querySelector(".aplicados");
+      if (el) franja.observe(el);
+    }
+    medirFranja();
+  }
+
+  document.addEventListener("DOMContentLoaded", function () { initCharts(document); seguirFranja(); });
+  document.addEventListener("htmx:afterSwap", function (e) { initCharts(e.target); syncFiltros(); seguirFranja(); });
 })();

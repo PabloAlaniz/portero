@@ -7,47 +7,54 @@
 {{block "head" .}}{{end}}
 <meta name="description" content="{{block "description" .}}Buscá departamentos y casas en Argentina, seguí precios de alquiler y venta por barrio y recibí alertas cuando algo baja de precio. Gratis y de código abierto.{{end}}">
 <title>{{if .Title}}{{.Title}} · {{end}}Portero</title>
+<link rel="preload" href="{{asset "fonts/archivo-latin.woff2"}}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{asset "app.css"}}">
 <link rel="icon" href="{{asset "favicon.svg"}}" type="image/svg+xml">
 <script src="{{asset "htmx.min.js"}}" defer></script>
-<script src="{{asset "chart.umd.min.js"}}" defer></script>
-<script src="{{asset "app.js"}}" defer></script>
+<script src="{{asset "app.js"}}" data-lib-graficos="{{asset "chart.umd.min.js"}}" defer></script>
 {{if .TagManagerID}}<script src="{{asset "tagmanager.js"}}" data-container="{{.TagManagerID}}" defer></script>
 {{end}}</head>
 <body{{if .CSRF}} hx-headers="{{.CSRFHeaders}}"{{end}}>
-<header class="topbar">
-  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Portero</a>
-  <nav class="nav">
-    <a href="/" {{if or (eq .Path "/") (eq .Path "/explore")}}aria-current="page"{{end}}>Explorar</a>
-    <a href="/estadisticas" {{if eq .Path "/estadisticas"}}aria-current="page"{{end}}>Estadísticas</a>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="tapa">
+  <a class="marca" href="/" {{if eq .Path "/"}}aria-current="page"{{end}}>portero</a>
+  <nav class="nav" aria-label="Secciones">
+    <a href="/explore" {{if eq .Path "/explore"}}aria-current="page"{{end}}>Explorar</a>
     <a href="/barrios" {{if eq .Path "/barrios"}}aria-current="page"{{end}}>Barrios</a>
+    <a href="/estadisticas" {{if eq .Path "/estadisticas"}}aria-current="page"{{end}}>Estadísticas</a>
     {{if .ZonesOn}}<a href="/zonas" {{if eq .Path "/zonas"}}aria-current="page"{{end}}>Zonas</a>{{end}}
     {{if .User.ID}}
+    <span class="nav-sep" aria-hidden="true"></span>
     <a href="/mis-busquedas" {{if eq .Path "/mis-busquedas"}}aria-current="page"{{end}}>Mis búsquedas</a>
     <a href="/favoritos" {{if eq .Path "/favoritos"}}aria-current="page"{{end}}>Favoritos</a>
     {{if .CompareOn}}<a href="/comparar" {{if eq .Path "/comparar"}}aria-current="page"{{end}}>Comparar</a>{{end}}
     {{end}}
     {{if .User.IsAdmin}}
+    <span class="nav-sep" aria-hidden="true"></span>
     <a href="/admin/coverage" {{if eq .Path "/admin/coverage"}}aria-current="page"{{end}}>Cobertura</a>
     <a href="/admin/jobs" {{if eq .Path "/admin/jobs"}}aria-current="page"{{end}}>Jobs</a>
     <a href="/admin/users" {{if eq .Path "/admin/users"}}aria-current="page"{{end}}>Usuarios</a>
     {{end}}
   </nav>
   {{if .User.ID}}
-  <form method="post" action="/logout" class="logout">
+  <form method="post" action="/logout" class="cuenta">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
-    <span class="muted who">{{.User.DisplayName}}</span>
-    <button class="btn btn-ghost btn-sm" type="submit">Salir</button>
+    <span class="who">{{.User.DisplayName}}</span>
+    <button class="btn btn-tapa btn-sm" type="submit">Salir</button>
   </form>
   {{else if ne .Path "/login"}}
-  <div class="logout">
-    <a class="btn btn-ghost btn-sm" href="/login?next={{.Path}}">Ingresar</a>
-    <a class="btn btn-primary btn-sm" href="/signup">Crear cuenta</a>
+  <div class="cuenta">
+    <a class="btn btn-tapa btn-sm" href="/login?next={{.Path}}">Ingresar</a>
+    <a class="btn btn-tapa-fill btn-sm" href="/signup">Crear cuenta</a>
   </div>
   {{end}}
 </header>
-<main class="page">
+<main id="contenido" class="page">
 {{template "content" .}}
 </main>
+<footer class="pie">
+  <p><strong>portero</strong> anota lo que entra, lo que sale y lo que cambia de precio. Proyecto independiente y de código abierto, sin relación con ningún portal.</p>
+  <p><a href="/barrios">Precios por barrio</a>{{if .ZonesOn}} · <a href="/zonas">Zonas y cómo aportar</a>{{end}} · <a href="https://github.com/pabloalaniz/portero" rel="noopener">Código en GitHub</a></p>
+</footer>
 </body>
 </html>{{end}}

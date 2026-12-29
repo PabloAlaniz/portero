@@ -1,53 +1,49 @@
 {{define "content"}}{{$d := .Data}}{{$l := $d.List}}
 <nav class="crumbs"><a href="/favoritos">← Favoritos</a></nav>
 <div class="page-head">
-  <div><h1>★ {{$l.Name}}</h1>
+  <div><h1>{{$l.Name}}</h1>
   <p class="muted">{{$l.Count}} {{if eq $l.Count 1}}aviso{{else}}avisos{{end}}. El cambio se mide contra el precio que tenía cuando lo guardaste.</p></div>
   <div class="actions">
     <form method="post" action="/favoritos/{{$l.ID}}" class="inline-form">
       <input type="hidden" name="_csrf" value="{{.CSRF}}">
       <label for="rename" class="sr-only">Nombre de la lista</label>
       <input id="rename" name="name" value="{{$l.Name}}" maxlength="60" required>
-      <button class="btn btn-ghost btn-sm" type="submit">Renombrar</button>
+      <button class="btn btn-sm" type="submit">Renombrar</button>
     </form>
     <form method="post" action="/favoritos/{{$l.ID}}/delete" hx-confirm="¿Borrar la lista «{{$l.Name}}»? Los avisos siguen en la base.">
       <input type="hidden" name="_csrf" value="{{.CSRF}}">
-      <button class="btn btn-ghost btn-sm btn-danger" type="submit">Borrar lista</button>
+      <button class="btn btn-sm btn-danger" type="submit">Borrar lista</button>
     </form>
   </div>
 </div>
 {{with $d.Error}}<div class="alert alert-error" role="alert">{{.}}</div>{{end}}
 {{if $d.Items}}
-<div class="tiles">
-  <div class="tile"><div class="tile-label">Bajaron de precio</div><div class="tile-value down">{{$d.Drops}}</div><div class="tile-sub">desde que los guardaste</div></div>
-  <div class="tile"><div class="tile-label">Subieron</div><div class="tile-value up">{{$d.Rises}}</div></div>
-  <div class="tile"><div class="tile-label">Dados de baja</div><div class="tile-value">{{$d.Delisted}}</div><div class="tile-sub">ya no se publican</div></div>
-</div>
-<div class="table-wrap"><table class="data">
-  <thead><tr><th scope="col">Aviso</th><th scope="col">Barrio</th><th scope="col" class="num">Al guardarlo</th><th scope="col" class="num">Ahora</th>
-    <th scope="col" class="num">Cambio</th><th scope="col" class="num">Vistas</th><th scope="col">Guardado</th><th scope="col"><span class="sr-only">Quitar</span></th></tr></thead>
+<p class="resumen">Desde que los guardaste, <b class="t-bajo">{{$d.Drops}} {{if eq $d.Drops 1}}bajó{{else}}bajaron{{end}}</b> de precio, <b class="t-subio">{{$d.Rises}} {{if eq $d.Rises 1}}subió{{else}}subieron{{end}}</b> y <b class="t-salio">{{$d.Delisted}} {{if eq $d.Delisted 1}}salió{{else}}salieron{{end}}</b> de publicación.</p>
+<div class="table-wrap libro-wrap"><table class="data libro">
+  <thead><tr><th scope="col" class="col-sello">Guardado</th><th scope="col">Aviso</th><th scope="col">Barrio</th><th scope="col" class="num">Al guardarlo</th><th scope="col" class="num">Ahora</th>
+    <th scope="col" class="num">Cambio</th><th scope="col" class="num">Vistas</th><th scope="col"><span class="sr-only">Quitar</span></th></tr></thead>
   <tbody>
   {{range $d.Items}}
   <tr{{if .DelistedAt}} class="row-delisted"{{end}}>
-    <td class="cell-title">
+    <td class="col-sello"><time class="sello" datetime="{{.AddedAt.Format "2006-01-02"}}">{{stamp .AddedAt}}</time></td>
+    <td class="col-aviso"><div class="cell-title">
       {{if .Photo}}<img src="{{.Photo}}" alt="" loading="lazy" width="64" height="48" class="thumb">{{else}}<span class="thumb thumb-empty" aria-hidden="true"></span>{{end}}
       <span><a href="{{listingPath .ID}}">{{truncate .Title 70}}</a>
-      <span class="muted small">{{.Address}}{{if .DelistedAt}} · <strong>baja {{dateptr .DelistedAt}}</strong>{{end}}</span></span>
-    </td>
-    <td>{{.Neighborhood}}</td>
-    <td class="num">{{money .AddedPrice .AddedCurrency}}</td>
-    <td class="num">{{money .Price .Currency}}</td>
-    <td class="num">{{$c := .ChangeSinceAdded}}{{if lt $c 0.0}}<span class="down">{{pct $c}}</span>{{else if gt $c 0.0}}<span class="up">{{pct $c}}</span>{{else}}<span class="muted">–</span>{{end}}</td>
+      <span class="muted small">{{.Address}}{{if .DelistedAt}} · <strong class="t-salio">salió el {{dateptr .DelistedAt}}</strong>{{end}}</span></span>
+    </div></td>
+    <td class="col-barrio">{{.Neighborhood}}</td>
+    <td class="num" data-label="al guardarlo">{{money .AddedPrice .AddedCurrency}}</td>
+    <td class="num col-precio">{{money .Price .Currency}}</td>
+    <td class="num col-cambio">{{$c := .ChangeSinceAdded}}{{if lt $c 0.0}}<span class="down">{{pct $c}}</span>{{else if gt $c 0.0}}<span class="up">{{pct $c}}</span>{{else}}<span class="muted">–</span>{{end}}</td>
     {{template "views-cells" .ListingRow}}
-    <td>{{date .AddedAt}}</td>
-    <td class="row-actions">
-      <form method="post" action="/favoritos/{{$l.ID}}/quitar?aviso={{.ID}}"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="btn btn-sm btn-ghost" type="submit">Quitar</button></form>
+    <td class="col-accion">
+      <form method="post" action="/favoritos/{{$l.ID}}/quitar?aviso={{.ID}}"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="btn btn-sm" type="submit">Quitar</button></form>
     </td>
   </tr>
   {{end}}
   </tbody>
 </table></div>
 {{else}}
-<div class="empty-state"><p class="muted">La lista está vacía. Marcá avisos con ☆ desde <a href="/">Explorar</a>.</p></div>
+<div class="empty-state"><p>La lista está vacía. Tocá el señalador de un aviso en <a href="/explore">Explorar</a> para guardarlo acá.</p></div>
 {{end}}
 {{end}}

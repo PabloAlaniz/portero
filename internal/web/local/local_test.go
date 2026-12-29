@@ -327,7 +327,7 @@ func TestSearchBlockedByAntiBot(t *testing.T) {
 	close(e.searcher.release)
 	loc := e.post(t, "/buscar", url.Values{"_t": {e.token}, "ubicacion": {"palermo"}}).Header.Get("Location")
 	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
-		if _, b := e.get(t, loc+"/estado"); strings.Contains(b, "La fuente frenó la búsqueda") {
+		if _, b := e.get(t, loc+"/estado"); strings.Contains(b, "El portal frenó la búsqueda") {
 			if !strings.Contains(b, "Ver resultados") {
 				t.Error("tiene que dejar ver lo guardado")
 			}

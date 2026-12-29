@@ -209,6 +209,7 @@ var funcs = template.FuncMap{
 	"sourceName": web.SourceName,
 	"sourceID":   web.SourceListingID,
 	"money":      domain.FormatMoney,
+	"stamp":      web.Stamp,
 	"date": func(t time.Time) string {
 		if t.IsZero() {
 			return "–"

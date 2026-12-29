@@ -1,11 +1,20 @@
-{{define "content"}}{{$d := .Data}}
+{{define "content"}}{{$d := .Data}}{{$op := print $d.Filter.Operation}}
 <div class="page-head">
   <div><h1>{{if $d.Search}}Editar «{{$d.Search.Name}}»{{else}}Explorar{{end}}</h1>
-  <p class="muted">Avisos con su historial de precios. Solo aparecen las <a href="/zonas">zonas con datos</a>: las que alguien buscó y aportó.</p></div>
-  {{if $d.Search}}<a class="btn btn-ghost" href="/searches/{{$d.Search.ID}}">Volver a la búsqueda</a>{{end}}
+  <p class="muted">Avisos con su historial de precios. Aparecen las <a href="/zonas">zonas que alguien buscó y aportó</a>.</p></div>
+  {{if $d.Search}}<a class="btn" href="/searches/{{$d.Search.ID}}">Volver a la búsqueda</a>{{end}}
 </div>
-<div class="layout-split">
-  <aside class="panel">{{template "filterform" .}}</aside>
-  <section>{{template "results" .}}</section>
+<nav class="mitades-nav" aria-label="Operación">
+  {{range $o := (list "venta" "alquiler" "alquiler-temporal")}}
+  <a href="/explore?op={{$o}}{{if $d.Search}}&amp;editar={{$d.Search.ID}}{{end}}" {{if eq $op $o}}aria-current="page"{{end}}>{{if eq $o "venta"}}Venta{{else if eq $o "alquiler"}}Alquiler{{else}}Alquiler temporal{{end}}</a>
+  {{end}}
+</nav>
+<div class="libro-split">
+  <section class="libro-main">{{template "results" .}}</section>
+  <aside class="filtros" id="filtros" aria-label="Filtros">
+    <h2 class="filtros-titulo">Filtros</h2>
+    <button type="button" class="btn filtros-cerrar" data-toggle-filtros aria-controls="filtros">Ver los resultados</button>
+    {{template "filterform" .}}
+  </aside>
 </div>
 {{end}}

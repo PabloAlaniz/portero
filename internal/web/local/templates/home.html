@@ -1,10 +1,10 @@
 {{define "content"}}{{$d := .Data}}
 <div class="page-head">
   <div><h1>Buscar propiedades</h1>
-  <p class="muted">La búsqueda corre desde tu computadora, al mismo ritmo que la herramienta de terminal, y se guarda acá: cada vez que la repetís ves qué cambió de precio y qué se dio de baja.</p></div>
+  <p class="muted">La búsqueda corre desde tu computadora y queda guardada acá. Cada vez que la repetís, ves qué cambió de precio y qué salió de publicación.</p></div>
 </div>
 
-{{if eq $d.Error "ubicacion"}}<div class="alert alert-error" role="alert">Poné una ubicación (barrio, partido o ciudad) o pegá una URL de la fuente.</div>{{end}}
+{{if eq $d.Error "ubicacion"}}<div class="alert alert-error" role="alert">Escribí un barrio, partido o ciudad, o pegá el link de una búsqueda.</div>{{end}}
 {{with $d.Running}}<div class="alert" role="status">Hay una búsqueda en curso. <a href="/buscar/{{.ID}}">Ver el avance</a></div>{{end}}
 
 <div class="two-col">
@@ -40,10 +40,10 @@
       </label>
     </div>
     <details>
-      <summary class="small">O pegá una búsqueda armada en la fuente</summary>
-      <label class="field">URL de búsqueda (copiada de una fuente) <input name="url" type="url" placeholder="https://…"></label>
+      <summary class="small">O pegá el link de una búsqueda que ya armaste</summary>
+      <label class="field">Link de la búsqueda, copiado del portal <input name="url" type="url" placeholder="https://…"></label>
     </details>
-    <p class="hint">Trae todos los avisos de la búsqueda, a un ritmo que no carga a la fuente (unos 3 a 4 minutos cada 1.000 avisos). Podés frenarla cuando quieras: lo que trajo queda guardado y la próxima vez sigue desde ahí.</p>
+    <p class="hint">Trae todos los avisos de la búsqueda sin apurar al portal: unos 3 a 4 minutos cada 1.000 avisos. Podés frenarla cuando quieras: lo que trajo queda guardado y la próxima vez sigue desde ahí.</p>
     {{if $d.Server}}
     <label class="check"><input type="checkbox" name="aportar" checked> Aportar esta búsqueda a la web compartida</label>
     <details class="hint">
@@ -58,10 +58,10 @@
 <section aria-labelledby="r-title">
   <h2 id="r-title">Tus búsquedas</h2>
   <div class="table-wrap"><table class="data">
-    <thead><tr><th scope="col">Búsqueda</th><th scope="col">Última vez</th><th scope="col" class="num">Avisos</th><th scope="col" class="num">Veces</th></tr></thead>
+    <thead><tr><th scope="col">Última vez</th><th scope="col">Búsqueda</th><th scope="col" class="num">Avisos</th><th scope="col" class="num">Veces</th></tr></thead>
     <tbody>
     {{range $d.Recent}}
-    <tr><th scope="row"><a href="/resultados?k={{.Key}}">{{.Key}}</a></th><td>{{date .StartedAt}}</td><td class="num">{{.Listings}}</td><td class="num">{{.Runs}}</td></tr>
+    <tr><td><span class="sello">{{date .StartedAt}}</span></td><th scope="row"><a href="/resultados?k={{.Key}}">{{.Key}}</a></th><td class="num">{{.Listings}}</td><td class="num">{{.Runs}}</td></tr>
     {{else}}<tr><td colspan="4" class="empty">Todavía no buscaste nada.</td></tr>{{end}}
     </tbody>
   </table></div>

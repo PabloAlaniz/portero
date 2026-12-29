@@ -4,9 +4,9 @@
 <div class="page-head">
   <div><h1>{{$d.Title}}</h1><p class="muted mono small">{{$d.Meta.Key}}</p></div>
   <div class="actions">
-    {{if $d.Items}}<button class="btn btn-ghost" type="button" data-export="csv" hidden>Exportar CSV</button>
-    <button class="btn btn-ghost" type="button" data-export="pdf" hidden>Exportar PDF</button>{{end}}
-    <a class="btn btn-ghost" href="{{$d.SiteURL}}" rel="noopener noreferrer" target="_blank">Ver en {{sourceName $d.Source}}</a>
+    {{if $d.Items}}<button class="btn" type="button" data-export="csv" hidden>Exportar CSV</button>
+    <button class="btn" type="button" data-export="pdf" hidden>Exportar PDF</button>{{end}}
+    <a class="btn" href="{{$d.SiteURL}}" rel="noopener noreferrer" target="_blank">Ver en {{sourceName $d.Source}}</a>
     <a class="btn" href="/">Nueva búsqueda</a>
   </div>
 </div>
@@ -56,7 +56,7 @@
     </form>
   </details>
 
-  <div class="tiles dash-tiles" id="tiles" hidden></div>
+  <p class="resumen" id="tiles" aria-live="polite" hidden></p>
 
   <div class="tabs" role="tablist" aria-label="Secciones del tablero" id="tablist" hidden>
     <button role="tab" type="button" id="tab-resumen" aria-controls="p-resumen" data-tab="resumen">Resumen</button>

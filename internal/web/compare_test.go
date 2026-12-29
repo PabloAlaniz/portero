@@ -109,7 +109,7 @@ func TestComparePages(t *testing.T) {
 		}
 	}
 	// Las vistas de los competidores son viejas: sus fichas quedan en cola.
-	if !strings.Contains(body, "Leyendo fichas de la competencia: faltan 3") || !strings.Contains(body, `hx-trigger="every 10s"`) {
+	if !strings.Contains(body, "Leyendo los avisos de la competencia: faltan 3") || !strings.Contains(body, `hx-trigger="every 10s"`) {
 		t.Error("debería avisar que se están leyendo las fichas")
 	}
 	if code, _, _ := c.do("GET", page+"?orden=vistas-dia", nil, nil); code != http.StatusOK {
@@ -132,7 +132,7 @@ func TestComparePages(t *testing.T) {
 	if code != http.StatusOK || !strings.HasPrefix(body, "rol,id,") || strings.Count(body, "\ncompetidor,") != 3 || !strings.Contains(body, "\naviso,zonaprop/30000000,") {
 		t.Errorf("CSV: %d\n%s", code, body)
 	}
-	if _, body, _ := c.do("GET", "/comparar", nil, nil); !strings.Contains(body, "3 competidores") {
+	if _, body, _ := c.do("GET", "/comparar", nil, nil); !strings.Contains(body, `data-label="competidores">3</td>`) {
 		t.Error("la lista no muestra la comparación")
 	}
 

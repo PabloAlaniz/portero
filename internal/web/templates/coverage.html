@@ -2,15 +2,11 @@
 <div class="page-head">
   <div><h1>Cobertura</h1>
   <p class="muted">Unidades que el crawler recorre enteras cada cierto tiempo. Se agregan con <code>portero coverage seed</code>.</p></div>
-  <a class="btn btn-ghost" href="/admin/jobs">Ver jobs</a>
+  <a class="btn" href="/admin/jobs">Ver jobs</a>
 </div>
 {{if eq $d.Flash "encolada"}}<div class="alert alert-ok" role="status">Unidad encolada: la toma el próximo worker libre.</div>{{end}}
 {{if eq $d.Flash "ya-en-cola"}}<div class="alert" role="status">Esa unidad ya tenía un job en cola o corriendo.</div>{{end}}
-<div class="tiles">
-  <div class="tile"><div class="tile-label">Unidades activas</div><div class="tile-value">{{$d.Active}}</div><div class="tile-sub">{{$d.Paused}} pausadas</div></div>
-  <div class="tile"><div class="tile-label">Vueltas a medias</div><div class="tile-value">{{$d.Partial}}</div><div class="tile-sub">se retoman desde el checkpoint</div></div>
-  <div class="tile"><div class="tile-label">Avisos en la última vuelta</div><div class="tile-value">{{int $d.Listings}}</div><div class="tile-sub">suma de las unidades</div></div>
-</div>
+<p class="resumen"><strong>{{$d.Active}}</strong> unidades activas y {{$d.Paused}} pausadas. {{$d.Partial}} {{if eq $d.Partial 1}}vuelta quedó{{else}}vueltas quedaron{{end}} a medias y se {{if eq $d.Partial 1}}retoma{{else}}retoman{{end}} desde donde estaban. La última vuelta completa sumó <strong>{{int $d.Listings}}</strong> avisos.</p>
 <div class="table-wrap"><table class="data">
   <thead><tr><th scope="col">Unidad</th><th scope="col">Estado</th><th scope="col">Frecuencia</th><th scope="col">Última vuelta completa</th>
     <th scope="col" class="num">Avisos</th><th scope="col">Próxima</th><th scope="col" class="num">Fallas</th><th scope="col"><span class="sr-only">Acciones</span></th></tr></thead>
@@ -25,12 +21,12 @@
     <td class="num">{{int .LastCompleteListings}}</td>
     <td>{{ago .NextRunAt}}</td>
     <td class="num">{{if .Failures}}<span class="err">{{.Failures}}</span>{{else}}0{{end}}</td>
-    <td class="row-actions">
+    <td class="col-accion">
       <form method="post" action="/admin/coverage/{{.Key}}/run"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="btn btn-sm" type="submit">Correr ahora</button></form>
       {{if .Enabled}}
-      <form method="post" action="/admin/coverage/{{.Key}}/pause"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="btn btn-sm btn-ghost" type="submit">Pausar</button></form>
+      <form method="post" action="/admin/coverage/{{.Key}}/pause"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="btn btn-sm" type="submit">Pausar</button></form>
       {{else}}
-      <form method="post" action="/admin/coverage/{{.Key}}/resume"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="btn btn-sm btn-ghost" type="submit">Reactivar</button></form>
+      <form method="post" action="/admin/coverage/{{.Key}}/resume"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="btn btn-sm" type="submit">Reactivar</button></form>
       {{end}}
     </td>
   </tr>
