@@ -124,9 +124,7 @@ ON CONFLICT(id) DO UPDATE SET
 	views=COALESCE(excluded.views, listings.views),
 	detail_loaded=MAX(excluded.detail_loaded, listings.detail_loaded),
 	parser=excluded.parser, search_url=excluded.search_url,
-	-- La tarjeta del listado no pisa los datos de una ficha ya leída
-	-- (descripción, vistas, amenities).
-	data=CASE WHEN excluded.detail_loaded = 0 AND listings.detail_loaded = 1 THEN listings.data ELSE excluded.data END,
+	data=excluded.data,
 	last_seen_at=excluded.last_seen_at, scrape_count=listings.scrape_count+1,
 	delisted_at=NULL, delisted_run_id=NULL`
 
@@ -167,12 +165,26 @@ func (s *Store) Write(ctx context.Context, ls ...domain.Listing) error {
 		return err
 	}
 	defer detailAt.Close()
+	stored, err := tx.PrepareContext(ctx, `SELECT data FROM listings WHERE id=? AND detail_loaded=1`)
+	if err != nil {
+		return err
+	}
+	defer stored.Close()
 
 	for _, l := range ls {
 		if l.Validate() != nil {
 			continue
 		}
 		key := l.Ref().String()
+		// fresh: lo que entra es una ficha recién leída. Una tarjeta del
+		// listado conserva lo que dio la ficha guardada (descripción,
+		// vistas, amenities) y manda en precio, título y estado.
+		fresh := l.DetailLoaded
+		if !fresh {
+			if l, err = keepStoredDetail(ctx, stored, key, l); err != nil {
+				return err
+			}
+		}
 		seen := l.ScrapedAt
 		if seen.IsZero() {
 			seen = s.now()
@@ -186,39 +198,66 @@ func (s *Store) Write(ctx context.Context, ls ...domain.Listing) error {
 				return err
 			}
 		}
-		if l.DetailLoaded {
+		if fresh {
 			if _, err := detailAt.ExecContext(ctx, ts, key); err != nil {
 				return err
 			}
 		}
-		type obs struct {
-			kind, op, cur string
-			amount        float64
-		}
-		var points []obs
-		for _, p := range l.Prices {
-			if !p.IsZero() {
-				points = append(points, obs{"price", string(p.Operation), string(p.Currency), p.Amount})
-			}
-		}
-		if l.Expenses != nil && !l.Expenses.IsZero() {
-			points = append(points, obs{"expenses", "", string(l.Expenses.Currency), l.Expenses.Amount})
-		}
-		for _, o := range points {
-			var prev float64
-			err := last.QueryRowContext(ctx, key, o.kind, o.op, o.cur).Scan(&prev)
-			if err == nil && prev == o.amount {
-				continue
-			}
-			if err != nil && !errors.Is(err, sql.ErrNoRows) {
-				return err
-			}
-			if _, err := ins.ExecContext(ctx, key, o.kind, o.op, o.cur, o.amount, ts, s.runOrNil()); err != nil {
-				return err
-			}
+		if err := s.recordAmounts(ctx, last, ins, key, l, ts); err != nil {
+			return err
 		}
 	}
 	return tx.Commit()
+}
+
+// recordAmounts suma al historial los precios y expensas de l que cambiaron
+// desde la última vez.
+func (s *Store) recordAmounts(ctx context.Context, last, ins *sql.Stmt, key string, l domain.Listing, ts string) error {
+	type obs struct {
+		kind, op, cur string
+		amount        float64
+	}
+	var points []obs
+	for _, p := range l.Prices {
+		if !p.IsZero() {
+			points = append(points, obs{"price", string(p.Operation), string(p.Currency), p.Amount})
+		}
+	}
+	if l.Expenses != nil && !l.Expenses.IsZero() {
+		points = append(points, obs{"expenses", "", string(l.Expenses.Currency), l.Expenses.Amount})
+	}
+	for _, o := range points {
+		var prev float64
+		err := last.QueryRowContext(ctx, key, o.kind, o.op, o.cur).Scan(&prev)
+		if err == nil && prev == o.amount {
+			continue
+		}
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if _, err := ins.ExecContext(ctx, key, o.kind, o.op, o.cur, o.amount, ts, s.runOrNil()); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// keepStoredDetail completa la tarjeta l con la ficha guardada del mismo
+// aviso, si la hay (domain.Listing.KeepDetail).
+func keepStoredDetail(ctx context.Context, stored *sql.Stmt, key string, l domain.Listing) (domain.Listing, error) {
+	var data string
+	err := stored.QueryRowContext(ctx, key).Scan(&data)
+	if errors.Is(err, sql.ErrNoRows) {
+		return l, nil
+	}
+	if err != nil {
+		return l, fmt.Errorf("ficha guardada %s: %w", key, err)
+	}
+	var prev domain.Listing
+	if err := json.Unmarshal([]byte(data), &prev); err != nil {
+		return l, fmt.Errorf("aviso guardado %s: %w", key, err)
+	}
+	return l.KeepDetail(prev), nil
 }
 
 func (s *Store) args(l domain.Listing, ts string) []any {

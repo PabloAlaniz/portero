@@ -68,9 +68,9 @@ type dashboard struct {
 	Currency string
 }
 
-// keyOperation saca la operación de la clave de la búsqueda
+// KeyOperation saca la operación de la clave de la búsqueda
 // ("departamentos-alquiler-retiro-orden-precio-ascendente").
-func keyOperation(key string) domain.Operation {
+func KeyOperation(key string) domain.Operation {
 	if strings.Contains(key, "-alquiler-temporal") {
 		return domain.OperationTempRent
 	}
@@ -151,7 +151,7 @@ func distinct(items []domain.ResultItem, f func(domain.ResultItem) string) []str
 }
 
 func buildDashboard(key string, items []domain.ResultItem, last *domain.LocalSearch, fx float64) (dashboard, error) {
-	op := keyOperation(key)
+	op := KeyOperation(key)
 	if fx <= 0 {
 		fx = domain.DefaultFXRate
 	}

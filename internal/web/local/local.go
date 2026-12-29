@@ -91,7 +91,14 @@ func (p Progress) DetailsPercent() int {
 // donde quedó. Cuenta lo que va haciendo a sink.
 type Searcher interface {
 	Search(ctx context.Context, f SearchForm, sink Sink) (SearchOutcome, error)
+	// Details lee solo las fichas de una búsqueda guardada: hasta limit,
+	// las que faltan o vencieron, de la más vieja a la más nueva.
+	Details(ctx context.Context, key string, limit int, share bool, sink Sink) (SearchOutcome, error)
 }
+
+// DetailBatch es el tope de fichas por pedido de "leer fichas": unos 20
+// minutos al ritmo con la fuente.
+const DetailBatch = 200
 
 // Library lee la base local.
 type Library interface {
@@ -137,9 +144,12 @@ type Server struct {
 
 // job es una búsqueda en curso o terminada.
 type job struct {
-	ID      int
-	Form    SearchForm
-	Started time.Time
+	ID   int
+	Form SearchForm
+	// DetailsOnly: no es una búsqueda sino la lectura de las fichas
+	// pendientes de una ya guardada (Key).
+	DetailsOnly bool
+	Started     time.Time
 	Progress
 	Done    bool
 	Outcome SearchOutcome
@@ -259,6 +269,7 @@ func (s *Server) routes() {
 	s.mux.Handle("GET /static/", web.StaticHandler())
 	s.mux.HandleFunc("GET /{$}", s.home)
 	s.mux.HandleFunc("POST /buscar", s.searchStart)
+	s.mux.HandleFunc("POST /fichas", s.detailsStart)
 	s.mux.HandleFunc("GET /buscar/{id}", s.searchPage)
 	s.mux.HandleFunc("GET /buscar/{id}/estado", s.searchStatus)
 	s.mux.HandleFunc("GET /buscar/{id}/eventos", s.searchEvents)
@@ -340,8 +351,8 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 	s.mu.Unlock()
 	s.render(w, r, http.StatusOK, "home", "", map[string]any{
 		"Recent": recent, "Running": running, "Server": s.d.ContributeServer, "DBPath": s.d.DBPath,
-		"Sources": s.d.Sources,
-		"Error":   r.URL.Query().Get("error"),
+		"Sources": s.d.Sources, "DetailBatch": DetailBatch,
+		"Error": r.URL.Query().Get("error"),
 	})
 }
 
@@ -361,6 +372,24 @@ func (s *Server) searchStart(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/?error=ubicacion", http.StatusSeeOther)
 		return
 	}
+	s.start(w, r, &job{Form: f}) //nolint:contextcheck // el trabajo cuelga del contexto de la app, no del pedido
+}
+
+// detailsStart lee las fichas pendientes de una búsqueda guardada.
+func (s *Server) detailsStart(w http.ResponseWriter, r *http.Request) {
+	key := strings.TrimSpace(r.PostFormValue("k"))
+	if key == "" {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	s.start(w, r, &job{ //nolint:contextcheck // el trabajo cuelga del contexto de la app, no del pedido
+		DetailsOnly: true, Form: SearchForm{Share: r.PostFormValue("aportar") == "on"},
+		Progress: Progress{Key: key, Now: "Eligiendo las fichas más viejas…"},
+	})
+}
+
+// start arranca j, salvo que ya haya un trabajo en curso, y lleva a su página.
+func (s *Server) start(w http.ResponseWriter, r *http.Request, j *job) {
 	s.mu.Lock()
 	if s.running != nil {
 		// Una búsqueda por vez: el ritmo con la fuente es el mismo que en la CLI.
@@ -371,7 +400,7 @@ func (s *Server) searchStart(w http.ResponseWriter, r *http.Request) {
 	}
 	s.nextJob++
 	ctx, cancel := context.WithCancel(s.ctx)
-	j := &job{ID: s.nextJob, Form: f, Started: time.Now(), cancel: cancel, hub: newHub()}
+	j.ID, j.Started, j.cancel, j.hub = s.nextJob, time.Now(), cancel, newHub()
 	s.jobs[j.ID], s.running = j, j
 	s.mu.Unlock()
 	go s.run(ctx, j) //nolint:contextcheck // la búsqueda sigue aunque se cierre la pestaña: cuelga del contexto de la app
@@ -380,7 +409,13 @@ func (s *Server) searchStart(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) run(ctx context.Context, j *job) {
 	defer j.cancel()
-	out, err := s.d.Searcher.Search(ctx, j.Form, jobSink{s: s, j: j})
+	var out SearchOutcome
+	var err error
+	if j.DetailsOnly {
+		out, err = s.d.Searcher.Details(ctx, j.Key, DetailBatch, j.Form.Share, jobSink{s: s, j: j})
+	} else {
+		out, err = s.d.Searcher.Search(ctx, j.Form, jobSink{s: s, j: j})
+	}
 	s.mu.Lock()
 	j.Done, j.Outcome, s.running = true, out, nil
 	j.Now = ""

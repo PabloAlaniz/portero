@@ -48,8 +48,36 @@ func (s *Store) RecentSearches(ctx context.Context, limit int) ([]domain.LocalSe
 		ls.StartedAt, ls.FinishedAt = parseTS(started), tsPtr(finished)
 		out = append(out, ls)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	cut := staleCut(s.now())
+	for i := range out {
+		if err := s.db.QueryRowContext(ctx, detailCountsSQL, out[i].Key, cut).
+			Scan(&out[i].Active, &out[i].DetailFresh, &out[i].DetailStale); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
+
+// staleCut es el corte por antigüedad de domain.DefaultDetailPolicy, en el
+// formato de las fechas guardadas (RFC 3339 en UTC, que ordena como texto).
+func staleCut(now time.Time) string {
+	return domain.DefaultDetailPolicy.StaleBefore(now).UTC().Format(time.RFC3339)
+}
+
+// staleDetailSQL es la condición de "ficha vencida" de un aviso que la
+// tiene: la regla de domain.DetailPolicy.Level (?2 = corte por antigüedad).
+const staleDetailSQL = `(detail_at < ?2 OR (modified_at IS NOT NULL AND modified_at > detail_at))`
+
+// detailCountsSQL cuenta los avisos activos de una búsqueda (?1) y cuántos
+// tienen la ficha vigente y vencida.
+const detailCountsSQL = `SELECT COUNT(*),
+	COALESCE(SUM(detail_at IS NOT NULL AND NOT ` + staleDetailSQL + `), 0),
+	COALESCE(SUM(detail_at IS NOT NULL AND ` + staleDetailSQL + `), 0)
+	FROM listings WHERE id IN (` + searchIDsSQL + `) AND delisted_at IS NULL`
 
 // SearchResults devuelve lo que se sabe de una búsqueda: los avisos de sus
 // corridas desde la última completa (una búsqueda frenada y retomada se
@@ -183,10 +211,33 @@ const searchIDsSQL = `SELECT rl.listing_id FROM run_listings rl JOIN runs r ON r
 // falta o es anterior a su última modificación: primero los que nunca se
 // leyeron, después los modificados más recientemente.
 func (s *Store) PendingDetails(ctx context.Context, key string) ([]domain.Listing, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT data FROM listings
+	return s.listings(ctx, `SELECT data FROM listings
 		WHERE id IN (`+searchIDsSQL+`) AND delisted_at IS NULL
 		  AND (detail_at IS NULL OR (modified_at IS NOT NULL AND modified_at > detail_at))
 		ORDER BY detail_at IS NOT NULL, modified_at DESC, id`, key)
+}
+
+// OldestDetails devuelve hasta limit avisos activos de una búsqueda cuya
+// ficha falta o venció (también por antigüedad, a diferencia de
+// PendingDetails): primero los que nunca se leyeron ni se intentaron,
+// después los de lectura o intento más viejo.
+func (s *Store) OldestDetails(ctx context.Context, key string, limit int) ([]domain.Listing, error) {
+	return s.listings(ctx, `SELECT data FROM listings
+		WHERE id IN (`+searchIDsSQL+`) AND delisted_at IS NULL
+		  AND (detail_at IS NULL OR `+staleDetailSQL+`)
+		ORDER BY COALESCE(detail_tried_at, detail_at) IS NOT NULL, COALESCE(detail_tried_at, detail_at), id
+		LIMIT ?3`, key, staleCut(s.now()), limit)
+}
+
+// MarkDetailTried anota que la ficha de un aviso se pidió y falló.
+func (s *Store) MarkDetailTried(ctx context.Context, id string, at time.Time) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE listings SET detail_tried_at=? WHERE id=?`, at.UTC().Format(time.RFC3339), id)
+	return err
+}
+
+// listings corre una consulta que devuelve el JSON de cada aviso.
+func (s *Store) listings(ctx context.Context, query string, args ...any) ([]domain.Listing, error) {
+	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}

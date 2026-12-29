@@ -12,4 +12,12 @@ type LocalSearch struct {
 	FinishedAt *time.Time `json:"finished_at,omitempty"`
 	Complete   bool       `json:"complete"`
 	Listings   int        `json:"listings"`
+	// Active: avisos de la búsqueda que siguen publicados. DetailFresh y
+	// DetailStale: los que tienen la ficha vigente y vencida (DetailPolicy).
+	Active      int `json:"active"`
+	DetailFresh int `json:"detail_fresh"`
+	DetailStale int `json:"detail_stale"`
 }
+
+// DetailPending son los avisos activos cuya ficha falta leer o releer.
+func (s LocalSearch) DetailPending() int { return max(s.Active-s.DetailFresh, 0) }

@@ -101,4 +101,8 @@ var migrations = []string{
 	CREATE INDEX idx_price_history_run ON price_history(run_id);
 
 	ALTER TABLE listings ADD COLUMN detail_at TEXT;`,
+
+	// 4: último intento fallido de leer la ficha (para no insistir siempre
+	// con las mismas).
+	`ALTER TABLE listings ADD COLUMN detail_tried_at TEXT;`,
 }
