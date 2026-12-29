@@ -18,6 +18,7 @@ var propertyTypes = map[string]string{
 	"ph":                   "ph",
 	"terrenos":             "terrenos-lotes",
 	"oficinas-comerciales": "oficinas",
+	"quintas-vacacionales": "quintas",
 }
 
 // operations traduce la operación del sitio a la de portero.
@@ -107,7 +108,7 @@ func libraryQuery(q domain.SearchQuery, sort string) (inmuebles.Query, error) {
 	}
 	typ, ok := propertyTypes[domain.NormalizePropertyType(q.PropertyType)]
 	if !ok {
-		return out, invalid("tipo %q (opciones: departamentos, casas, ph, terrenos, oficinas)", q.PropertyType)
+		return out, invalid("tipo %q (opciones: departamentos, casas, ph, terrenos, oficinas, quintas)", q.PropertyType)
 	}
 	out.PropertyType = typ
 	if q.Location != "" {

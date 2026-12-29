@@ -274,7 +274,7 @@ func (w *Worker) crawl(ctx context.Context, log *slog.Logger, u domain.CoverageU
 	// La vuelta terminó. Es completa (marca bajas) si no se truncó ninguna
 	// sub-búsqueda. Sin ninguna página leída (slug inválido: la fuente
 	// redirige o da 404) no cuenta: marcaría como baja todo lo anterior.
-	empty := stats.Pages == 0 && !stats.Resumed
+	empty := stats.NothingRead()
 	res.Finished, res.Complete = true, stats.Completed && stats.Truncated == 0 && !empty
 	sum, err := st.FinishRun(context.WithoutCancel(ctx), res.Complete, w.d.Clock.Now())
 	if err != nil {

@@ -11,3 +11,7 @@ stderr 'error:'
 # 404 de la fuente: exit 1.
 exitcode 1 portero search --location inexistente --retries 1
 stderr 'error:'
+
+# La fuente redirige la búsqueda entera: el crawl no la da por completa.
+exitcode 1 portero crawl --location redirigida --share=false
+stderr 'no devolvió ninguna página'

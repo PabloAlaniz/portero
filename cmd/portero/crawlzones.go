@@ -91,6 +91,9 @@ func crawlOne(ctx context.Context, g *globalFlags, q queryFlags, in usecase.Craw
 		return errors.Join(err, out.Close())
 	}
 	stats, runErr := usecase.NewCrawl(a.Deps, out, store).Execute(ctx, in)
+	if runErr == nil && stats.NothingRead() {
+		runErr = usecase.ErrNothingRead
+	}
 	// Completa: sin cortes ni sub-búsquedas truncadas.
 	trackErr := track(runErr == nil && stats.Completed && stats.Truncated == 0)
 	return cr.finish(stats, finishCrawl(a, stats, runErr, errors.Join(trackErr, out.Close())))

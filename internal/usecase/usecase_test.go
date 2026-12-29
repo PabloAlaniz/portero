@@ -388,8 +388,25 @@ func TestCrawlSkipsRedirectedSubsearch(t *testing.T) {
 		return r, nil
 	}}
 	stats, err := usecase.NewCrawl(deps(f, &sleeper{}), &exporter.Memory{}, nil).Execute(context.Background(), usecase.CrawlInput{Query: palermo})
-	if err != nil || !stats.Completed || stats.NewListings != 0 {
+	if err != nil || !stats.Completed || stats.NewListings != 0 || !stats.NothingRead() {
 		t.Errorf("stats=%+v err=%v", stats, err)
+	}
+}
+
+func TestCrawlNothingRead(t *testing.T) {
+	cases := []struct {
+		s    usecase.CrawlStats
+		want bool
+	}{
+		{usecase.CrawlStats{Completed: true}, true},
+		{usecase.CrawlStats{Completed: true, Pages: 1}, false}, // sin resultados, pero leída
+		{usecase.CrawlStats{Completed: true, Resumed: true}, false},
+		{usecase.CrawlStats{}, false}, // cortada antes de empezar
+	}
+	for _, c := range cases {
+		if got := c.s.NothingRead(); got != c.want {
+			t.Errorf("%+v: NothingRead() = %v", c.s, got)
+		}
 	}
 }
 

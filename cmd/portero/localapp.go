@@ -202,6 +202,9 @@ func (s localSearcher) Search(ctx context.Context, f local.SearchForm, sink loca
 			live.crawl(p)
 		},
 	})
+	if runErr == nil && st.NothingRead() {
+		runErr = usecase.ErrNothingRead
+	}
 	complete := runErr == nil && st.Completed && st.Truncated == 0
 	if runErr == nil {
 		live.listingDone()

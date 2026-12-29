@@ -268,10 +268,12 @@ var propertyTypeAliases = map[string]string{
 	"casa": "casas", "phs": "ph", "terreno": "terrenos", "lotes": "terrenos",
 	"oficina": "oficinas-comerciales", "oficinas": "oficinas-comerciales",
 	"local": "locales-comerciales", "locales": "locales-comerciales",
+	"quinta": "quintas-vacacionales", "quintas": "quintas-vacacionales",
 	"todos": "inmuebles", "propiedades": "inmuebles",
 }
 
-// NormalizePropertyType convierte "oficinas" en "oficinas-comerciales", etc.
+// NormalizePropertyType convierte "oficinas" en "oficinas-comerciales",
+// "quintas" en "quintas-vacacionales", etc.
 func NormalizePropertyType(s string) string {
 	slug := Slugify(s)
 	if v, ok := propertyTypeAliases[slug]; ok {

@@ -23,7 +23,8 @@ funcionan igual con cualquiera.
   (`belgrano`); si no, la búsqueda se rechaza y hay que pegar la URL con
   `--url` (`la-plata` está en GBA Sur y en el interior). Lo mismo para un
   barrio de otra ciudad.
-- **Filtros**: tipo (departamentos, casas, ph, terrenos, oficinas), operación,
+- **Filtros**: tipo (departamentos, casas, ph, terrenos, oficinas, quintas),
+  operación,
   ambientes y dormitorios (un valor exacto o «N o más») y precio. Los demás
   filtros, también con `--url`.
 - **Orden**: por precio o por relevancia; no ordena por fecha de publicación.

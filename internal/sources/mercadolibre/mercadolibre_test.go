@@ -91,6 +91,11 @@ func TestSearchURL(t *testing.T) {
 		{domain.SearchQuery{Operation: domain.OperationSale, Location: "gba-norte"}, 1, "/venta/bsas-gba-norte/"},
 		{domain.SearchQuery{Operation: domain.OperationRent, Location: "belgrano"}, 1, "/alquiler/capital-federal/belgrano/"},
 		{
+			domain.SearchQuery{Operation: domain.OperationTempRent, PropertyType: "quintas", Location: "gba-norte"},
+			1,
+			"/quintas/alquiler-temporario/bsas-gba-norte/",
+		},
+		{
 			domain.SearchQuery{Native: "departamentos/alquiler/capital-federal/palermo/_PriceRange_0ARS-800000ARS", Sort: domain.SortPriceDesc},
 			2,
 			"/departamentos/alquiler/capital-federal/palermo/_Desde_49_OrderId_PRICE*DESC_PriceRange_0ARS-800000ARS_NoIndex_True",
