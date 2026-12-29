@@ -13,6 +13,7 @@ import (
 var typeLabels = map[string]string{
 	"departamentos": "Departamentos", "casas": "Casas", "ph": "PH",
 	"terrenos-lotes": "Terrenos", "oficinas": "Oficinas",
+	"quintas": "Quintas Vacacionales",
 }
 
 // listing traduce un aviso de la librería al del dominio de portero.

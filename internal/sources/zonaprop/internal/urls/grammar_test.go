@@ -174,7 +174,8 @@ func TestDOMLocationAgreesWithPreloaded(t *testing.T) {
 
 func TestRoomsSegmentAndAliases(t *testing.T) {
 	if domain.NormalizePropertyType("Oficinas") != "oficinas-comerciales" || domain.NormalizePropertyType("locales") != "locales-comerciales" ||
-		domain.NormalizePropertyType("PH") != "ph" || domain.NormalizePropertyType("departamentos") != "departamentos" {
+		domain.NormalizePropertyType("PH") != "ph" || domain.NormalizePropertyType("departamentos") != "departamentos" ||
+		domain.NormalizePropertyType("Quintas") != "quintas-vacacionales" {
 		t.Error("alias de tipos")
 	}
 	for in, want := range map[string]domain.RoomsRange{"2": {Min: 2, Max: 2}, "2-3": {Min: 2, Max: 3}, "3+": {Min: 3}} {
