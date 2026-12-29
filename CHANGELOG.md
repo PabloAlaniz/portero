@@ -11,6 +11,9 @@ release en GitHub las arma goreleaser a partir de ellos.
 ### Agregado
 
 - Servidor: se guarda cuándo se leyó por última vez la ficha de cada aviso.
+- Aportes: quien lee la página de un aviso que subió otra persona completa
+  los datos que faltaban y deja su medición de vistas, sin cambiar los que
+  ya estaban.
 
 ### Arreglado
 

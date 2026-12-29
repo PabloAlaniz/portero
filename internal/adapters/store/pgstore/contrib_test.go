@@ -206,6 +206,35 @@ func TestSaveContributionKeepsOtherContributorsListings(t *testing.T) {
 		t.Errorf("aportantes que vieron el aviso: %d", n)
 	}
 
+	// La ficha de otra clave completa lo que faltaba y deja sus vistas, sin
+	// cambiar lo que ya estaba.
+	views, baths := 80, 2
+	ficha := vandal(900_000)
+	ficha.Views, ficha.Features.Bathrooms, ficha.Amenities, ficha.DetailLoaded = &views, &baths, []string{"Pileta"}, true
+	save(b, ficha)
+	if title, _, photos, _ := stored(); title != "Depto" || photos != 2 {
+		t.Errorf("la ficha de otra clave pisó el aviso: título %q, %d fotos", title, photos)
+	}
+	var desc string
+	var gotViews, gotBaths *int
+	var detailAt *time.Time
+	if err := d.Pool().QueryRow(ctx, `SELECT data->>'description', views, bathrooms, detail_at FROM listings
+		WHERE id=$1 AND neighborhood='Palermo' AND data->'amenities' ? 'Pileta'`, key).
+		Scan(&desc, &gotViews, &gotBaths, &detailAt); err != nil {
+		t.Fatalf("la ficha de otra clave no completó el aviso: %v", err)
+	}
+	if desc != "texto de otro" || gotViews == nil || *gotViews != 80 || gotBaths == nil || *gotBaths != 2 {
+		t.Errorf("faltan datos de la ficha: %q vistas=%v baños=%v", desc, gotViews, gotBaths)
+	}
+	if detailAt == nil || !detailAt.Equal(t0.Add(3*time.Hour)) {
+		t.Errorf("fecha de ficha: %v", detailAt)
+	}
+	// Una tarjeta posterior de esa clave no mueve la fecha ni repite vistas.
+	save(b, vandal(900_000))
+	if n := count(t, d, `SELECT COUNT(*) FROM listing_views WHERE listing_id=$1`, key); n != 1 {
+		t.Errorf("mediciones de vistas=%d", n)
+	}
+
 	// La clave que lo subió lo puede actualizar entero.
 	upd := listing(950_000, 0, t0)
 	upd.Title = "Depto reciclado"

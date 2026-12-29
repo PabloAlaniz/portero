@@ -154,7 +154,8 @@ func (s *Store) writeOne(ctx context.Context, tx pgx.Tx, l domain.Listing) error
 		seen = s.db.now()
 	}
 	seen = seen.UTC().Truncate(time.Second)
-	whole := true
+	// fresh: llega una ficha recién leída. views: la medición que trae.
+	fresh, views, whole := l.DetailLoaded, l.Views, true
 	if s.guest {
 		var skip bool
 		var err error
@@ -165,17 +166,16 @@ func (s *Store) writeOne(ctx context.Context, tx pgx.Tx, l domain.Listing) error
 	// detailAt: solo si lo que se escribe es una ficha recién leída. La fecha
 	// la pone quien leyó, así que no puede quedar en el futuro.
 	var detailAt *time.Time
-	views := l.Views
 	switch {
-	case !whole:
-		// Lo guardado con el precio nuevo: ni ficha ni vistas de ahora.
-		views = nil
-	case l.DetailLoaded:
+	case fresh:
 		at := seen
 		if now := s.db.now().UTC(); at.After(now) {
 			at = now
 		}
 		detailAt = &at
+	case !whole:
+		// Lo guardado con el precio nuevo: sin vistas de ahora.
+		views = nil
 	default:
 		// Una tarjeta del listado no borra lo que dio la ficha.
 		var err error
@@ -227,11 +227,13 @@ func (s *Store) writeOne(ctx context.Context, tx pgx.Tx, l domain.Listing) error
 //   - aviso que el servidor leyó del sitio: no se toca, solo queda anotado
 //     que el aportante también lo vio (skip);
 //   - aviso de otro aportante: se actualizan precio y expensas, que es lo que
-//     el spot-check compara contra el sitio, y nada más. Sin esto el
-//     historial de precios dependería de que vuelva quien lo subió primero.
+//     el spot-check compara contra el sitio. Sin esto el historial de precios
+//     dependería de que vuelva quien lo subió primero. Si además trae la
+//     ficha, completa lo que el aviso guardado no tenía y deja su medición
+//     de vistas, pero no cambia ningún dato que ya estaba.
 //
-// whole indica que se escribe el aviso recibido, y no el guardado con el
-// precio nuevo.
+// whole indica que se escribe el aviso recibido, y no el guardado con lo
+// que se le acepta al aporte.
 func (s *Store) guestWrite(ctx context.Context, tx pgx.Tx, key string, l domain.Listing) (out domain.Listing, whole, skip bool, err error) {
 	var data []byte
 	var server, disabled bool
@@ -254,6 +256,14 @@ func (s *Store) guestWrite(ctx context.Context, tx pgx.Tx, key string, l domain.
 		return l, true, false, fmt.Errorf("aviso guardado %s: %w", key, err)
 	}
 	stored.Prices, stored.Expenses, stored.ScrapedAt = l.Prices, l.Expenses, l.ScrapedAt
+	if l.DetailLoaded {
+		measured := l.Views != nil
+		stored = stored.CompleteWith(l)
+		if measured {
+			stored.Views, stored.DaysOnline = l.Views, l.DaysOnline
+		}
+		stored.DetailLoaded = true
+	}
 	return stored, false, false, nil
 }
 
