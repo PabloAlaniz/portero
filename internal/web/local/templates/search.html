@@ -29,24 +29,18 @@
 {{define "status"}}
 {{if .Done}}
   {{if .Stopped}}<div class="alert" role="status">Frenaste la búsqueda. Quedaron guardados {{.Listings}} avisos{{if .Total}} de {{.Total}}{{end}}; si la volvés a buscar, sigue desde donde quedó.</div>
-  {{else if .Blocked}}<div class="alert" role="status">La fuente frenó la búsqueda (anti-bot). Quedaron guardados {{.Listings}} avisos{{if .Total}} de {{.Total}}{{end}}. Probá de nuevo más tarde: sigue desde donde quedó.</div>
+  {{else if .Blocked}}<div class="alert" role="status">El portal frenó la búsqueda porque pidió verificar que no sos un robot. Quedaron guardados {{.Listings}} avisos{{if .Total}} de {{.Total}}{{end}}. Probá de nuevo más tarde: sigue desde donde quedó.</div>
   {{else if .Err}}<div class="alert alert-error" role="alert">La búsqueda falló: {{.Err}}</div>
   {{else}}<div class="alert alert-ok" role="status">Listo: {{.Listings}} avisos{{if .DetailsTotal}} y {{.Details}} fichas{{end}}{{if .Outcome.Shared}}, aportados a la web compartida{{end}}.</div>{{end}}
-  <p>{{if .Outcome.Key}}<a class="btn btn-primary" href="/resultados?k={{.Outcome.Key}}">Ver resultados</a> {{end}}<a class="btn btn-ghost" href="/">Nueva búsqueda</a></p>
+  <p>{{if .Outcome.Key}}<a class="btn btn-primary" href="/resultados?k={{.Outcome.Key}}">Ver resultados</a> {{end}}<a class="btn" href="/">Nueva búsqueda</a></p>
 {{else if .InDetails}}
-  <div class="tiles" data-shape="fichas">
-    <div class="tile"><div class="tile-label">Listado</div><div class="tile-value" data-k="listings">{{.Listings}}</div><div class="tile-sub">avisos guardados · listo</div></div>
-    <div class="tile"><div class="tile-label">Fichas</div><div class="tile-value"><span data-k="details">{{.Details}}</span> / <span data-k="detailsTotal">{{.DetailsTotal}}</span></div><div class="tile-sub">días publicado, vistas y descripción<span data-k="eta">{{with .ETA}} · faltan {{.}}{{end}}</span></div></div>
-  </div>
+  <p class="resumen" data-shape="fichas">Listado completo: <strong data-k="listings">{{.Listings}}</strong> avisos guardados. Ahora se lee la página de cada uno, con sus días publicado, vistas y descripción: van <strong><span data-k="details">{{.Details}}</span> de <span data-k="detailsTotal">{{.DetailsTotal}}</span></strong><span data-k="eta">{{with .ETA}} · faltan {{.}}{{end}}</span>.</p>
   <progress class="progress" max="100" value="{{.DetailsPercent}}" data-k="detailsPercent" aria-label="Avance de las fichas">{{.DetailsPercent}} %</progress>
-  <p><a class="btn btn-ghost" href="/resultados?k={{.Key}}">Ver resultados mientras tanto</a></p>
-  <p class="muted small">Se leen primero las fichas de avisos nuevos. Podés frenar cuando quieras: las que falten se piden en la próxima búsqueda.</p>
+  <p><a class="btn" href="/resultados?k={{.Key}}">Ver resultados mientras tanto</a></p>
+  <p class="muted small">Se leen primero las páginas de los avisos nuevos. Podés frenar cuando quieras: las que falten se piden en la próxima búsqueda.</p>
 {{else}}
-  <div class="tiles" data-shape="listado{{if .Total}}-total{{end}}">
-    <div class="tile"><div class="tile-label">Avisos</div><div class="tile-value" data-k="listings">{{.Listings}}</div><div class="tile-sub">{{if .Total}}de <span data-k="total">{{.Total}}</span> en la fuente{{else}}calculando el total…{{end}}</div></div>
-    <div class="tile"><div class="tile-label">Avance</div><div class="tile-value">{{if .Total}}<span data-k="percent">{{.Percent}}</span> %{{else}}–{{end}}</div><div class="tile-sub"><span data-k="pages">{{.Pages}}</span> páginas leídas<span data-k="eta">{{with .ETA}} · faltan {{.}}{{end}}</span></div></div>
-  </div>
+  <p class="resumen" data-shape="listado{{if .Total}}-total{{end}}">Van <strong data-k="listings">{{.Listings}}</strong> avisos{{if .Total}} de <span data-k="total">{{.Total}}</span> publicados (<span data-k="percent">{{.Percent}}</span> %){{else}}; todavía se está calculando el total{{end}}, en <span data-k="pages">{{.Pages}}</span> páginas leídas<span data-k="eta">{{with .ETA}} · faltan {{.}}{{end}}</span>.</p>
   <progress class="progress" max="100" value="{{.Percent}}" data-k="percent" aria-label="Avance de la búsqueda">{{.Percent}} %</progress>
-  <p class="muted small">Primero se traen todos los avisos y después sus fichas (días publicado y vistas). Podés cerrar esta pestaña: la búsqueda sigue mientras la app esté abierta.</p>
+  <p class="muted small">Primero se traen todos los avisos y después la página de cada uno (días publicado y vistas). Podés cerrar esta pestaña: la búsqueda sigue mientras la app esté abierta.</p>
 {{end}}
 {{end}}

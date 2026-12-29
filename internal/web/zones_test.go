@@ -29,7 +29,8 @@ func TestZonesPage(t *testing.T) {
 	}
 	for _, want := range []string{
 		"Retiro", // avisos sembrados por newEnv
-		"portero search --location retiro</code>",
+		"portero search --location palermo</code>",
+		"Aportar esta búsqueda",
 		"portero app",
 		`href="/zonas" aria-current="page"`,
 		"Avisos publicados por día",

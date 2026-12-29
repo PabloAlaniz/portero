@@ -1,7 +1,7 @@
 {{define "content"}}{{$d := .Data}}
 <section class="auth">
-  <h1 class="auth-title"><span class="brand-mark" aria-hidden="true"></span>Portero</h1>
-  <p class="muted">Seguimiento de precios y avisos sobre la base compartida.</p>
+  <h1 class="auth-title">Ingresar</h1>
+  <p class="muted">Para ver tus búsquedas guardadas y tus listas de avisos.</p>
   {{with $d.Error}}<div class="alert alert-error" role="alert">{{.}}</div>{{end}}
   <form method="post" action="/login" class="stack">
     <input type="hidden" name="next" value="{{$d.Next}}">
@@ -11,6 +11,6 @@
       <input id="password" name="password" type="password" autocomplete="current-password" required></div>
     <button class="btn btn-primary btn-block" type="submit">Ingresar</button>
   </form>
-  <p class="hint">¿No tenés cuenta? <a href="/signup{{if ne $d.Next "/"}}?next={{$d.Next | urlquery}}{{end}}">Creá una</a>. Solo hace falta para guardar búsquedas y favoritos: explorar es libre.</p>
+  <p class="hint">¿No tenés cuenta? <a href="/signup{{if ne $d.Next "/"}}?next={{$d.Next | urlquery}}{{end}}">Creá una</a>. Solo hace falta para guardar búsquedas y avisos; explorar no pide cuenta.</p>
 </section>
 {{end}}

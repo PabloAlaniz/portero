@@ -177,7 +177,21 @@ var funcs = template.FuncMap{
 		}
 		return t.Local().Format("02/01/2006 15:04")
 	},
-	"ago": ago,
+	"ago":      ago,
+	"stamp":    stamp,
+	"longDate": longDate,
+	"folio":    func(t time.Time) int { return t.Local().YearDay() },
+	"opLabel": func(o domain.Operation) string {
+		switch o {
+		case domain.OperationRent:
+			return "Alquiler"
+		case domain.OperationTempRent:
+			return "Alquiler temporal"
+		}
+		return "Venta"
+	},
+	"neg":   func(v float64) bool { return v < 0 },
+	"lower": strings.ToLower,
 	"every": func(d time.Duration) string {
 		if d%(24*time.Hour) == 0 {
 			return fmt.Sprintf("cada %d d", d/(24*time.Hour))
@@ -199,13 +213,22 @@ var funcs = template.FuncMap{
 		}
 		return *p
 	},
+	"timeOf": func(t *time.Time) time.Time {
+		if t == nil {
+			return time.Time{}
+		}
+		return *t
+	},
 	"urlValues": func(k, v string) url.Values { return url.Values{k: {v}} },
 	"pctPlain": func(v float64) string {
 		return strings.Replace(strconv.FormatFloat(v, 'f', 1, 64), ".", ",", 1) + " %"
 	},
 	"star": func(id string, on, loggedIn bool) starData { return starData{ID: id, On: on, LoggedIn: loggedIn} },
 	"tabLabel": func(t string) string {
-		return map[string]string{"avisos": "Avisos", "nuevos": "Nuevos", "bajas": "Bajas", "precios": "Cambios de precio"}[t]
+		return map[string]string{
+			"avisos": "Avisos", "nuevos": "Entraron", "bajas": "Salieron", "precios": "Cambiaron de precio",
+			tabEvolution: "Evolución",
+		}[t]
 	},
 	"sortLabel": func(o string) string {
 		return map[string]string{
@@ -314,6 +337,33 @@ func ago(t time.Time) string {
 		return fmt.Sprintf("hace %d h", int(d.Hours()))
 	}
 	return fmt.Sprintf("hace %d días", int(d.Hours()/24))
+}
+
+var (
+	monthsShort = [...]string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"}
+	monthsLong  = [...]string{
+		"enero", "febrero", "marzo", "abril", "mayo", "junio",
+		"julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+	}
+	weekdays = [...]string{"Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"}
+)
+
+// Stamp es stamp para las plantillas de otros paquetes (la web local).
+func Stamp(t time.Time) string { return stamp(t) }
+
+// stamp es la fecha como la deja un fechador: "29 dic 26".
+func stamp(t time.Time) string {
+	if t.IsZero() {
+		return "–"
+	}
+	t = t.Local()
+	return fmt.Sprintf("%02d %s %02d", t.Day(), monthsShort[t.Month()-1], t.Year()%100)
+}
+
+// longDate es la fecha del encabezado de una hoja: "Martes 29 de diciembre".
+func longDate(t time.Time) string {
+	t = t.Local()
+	return fmt.Sprintf("%s %d de %s", weekdays[t.Weekday()], t.Day(), monthsLong[t.Month()-1])
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }

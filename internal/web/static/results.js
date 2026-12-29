@@ -11,6 +11,7 @@
   if (!src || !root) return;
   var DATA = JSON.parse(src.textContent);
   var META = DATA.meta, ITEMS = DATA.items;
+  META.hoods = META.hoods || []; META.types = META.types || []; // sin barrio o tipo cargado llegan nulos
   var RENT = META.op === "alquiler" || META.op === "alquiler-temporal";
   var DEAL = -0.2; // 20 % debajo de la mediana de su grupo = oferta
   var MIN_STATS = 8; // menos avisos que esto: sin gráficos estadísticos
@@ -218,7 +219,7 @@
     return this.chart.width < 520 ? short(l, 16) : l;
   }
   function legendOff() { return { legend: { display: false } }; }
-  var TOOLTIP = { padding: 10, cornerRadius: 6, displayColors: true, boxPadding: 4 };
+  var TOOLTIP = { padding: 10, cornerRadius: 2, displayColors: true, boxPadding: 4 };
 
   // Figura: título, lienzo y tabla con los datos (accesible, sin color).
   var FIGDATA = {}, FIGTITLE = {}, TABLEDATA = {};
@@ -320,20 +321,20 @@
     var withM2 = ST.filter(function (it) { return it.ppm2 > 0; });
     var drops = F.filter(function (it) { return it.drop < 0; }).length;
     var deals = F.filter(function (it) { return it.score != null && isDeal(it); }).length;
-    var tiles = [
-      ["Avisos", nf0.format(n), n === total ? "todos los de la búsqueda" : "de " + nf0.format(total)],
-      ["Precio mediano", money(median(ST, function (it) { return it.cost; })), (S.exp && RENT ? "con expensas · " : "") + "la mitad entre " +
-        moneyC(quantile(sortedOf(ST, function (it) { return it.cost; }), 0.25)) + " y " +
-        moneyC(quantile(sortedOf(ST, function (it) { return it.cost; }), 0.75)) + (MIXED ? " · TC $ " + nf0.format(S.fx) : "")],
-      ["Precio por m²", money(median(withM2, function (it) { return it.ppm2; })), "mediana" + (withM2.length < ST.length ? " · " + nf0.format(withM2.length) + " con m²" : "")],
-      ["Superficie", (function (v) { return v > 0 ? nf0.format(v) + " m²" : "–"; })(median(ST, function (it) { return it.m2; })), "mediana"],
-      ["Bajaron de precio", nf0.format(drops), drops ? Math.round(drops / (n || 1) * 100) + " % de los avisos" : "desde que los viste"],
-      ["Ofertas", nf0.format(deals), "20 % o más debajo de su grupo"]
-    ];
-    el.innerHTML = tiles.map(function (t) {
-      return '<div class="tile"><div class="tile-label">' + t[0] + '</div><div class="tile-value">' + t[1] +
-        '</div><div class="tile-sub">' + t[2] + "</div></div>";
-    }).join("");
+    var sorted = sortedOf(ST, function (it) { return it.cost; });
+    var med = quantile(sorted, 0.5), m2 = median(withM2, function (it) { return it.ppm2; }), area = median(ST, function (it) { return it.m2; });
+    var out = "<strong>" + nf0.format(n) + "</strong> " + (n === 1 ? "aviso" : "avisos") +
+      (n === total ? "" : " de " + nf0.format(total)) + ".";
+    if (med > 0) {
+      out += " La mitad pide entre " + moneyC(quantile(sorted, 0.25)) + " y " + moneyC(quantile(sorted, 0.75)) +
+        (S.exp && RENT ? " con expensas" : "") + "; el del medio, <strong>" + money(med) + "</strong>" +
+        (m2 > 0 ? ", a <strong>" + money(m2) + "</strong> por m²" : "") +
+        (area > 0 ? " y con " + nf0.format(area) + " m²" : "") + "." +
+        (MIXED ? ' <span class="resumen-aparte">Dólar a $ ' + nf0.format(S.fx) + ".</span>" : "");
+    }
+    out += ' <b class="t-bajo">' + nf0.format(drops) + (drops === 1 ? " bajó" : " bajaron") + "</b> de precio desde que los viste y <strong>" +
+      nf0.format(deals) + "</strong> " + (deals === 1 ? "está" : "están") + " 20 % o más debajo de su grupo.";
+    el.innerHTML = out;
   }
 
   function needData(panel) {

@@ -250,7 +250,7 @@ func TestSavedSearchesArePrivate(t *testing.T) {
 		t.Errorf("csv: %d %q", code, body)
 	}
 	// Ficha del aviso.
-	if code, body, _ := ana.do("GET", "/listings/zonaprop/10000001", nil, nil); code != 200 || !strings.Contains(body, "Depto luminoso") || !strings.Contains(body, "un solo precio") {
+	if code, body, _ := ana.do("GET", "/listings/zonaprop/10000001", nil, nil); code != 200 || !strings.Contains(body, "Depto luminoso") || !strings.Contains(body, "al libro con este precio") {
 		t.Errorf("ficha: %d", code)
 	}
 	// Ana borra la suya.
@@ -339,17 +339,41 @@ func TestHealthAndHeaders(t *testing.T) {
 func TestPublicAccess(t *testing.T) {
 	e := newEnv(t)
 	c := e.client()
-	// Explorar, la ficha y el CSV son públicos.
-	for _, p := range []string{"/", "/explore?op=venta&barrio=Retiro", "/listings/zonaprop/10000001", "/explore/export.csv?op=venta", "/signup"} {
+	// La portada, explorar, la ficha y el CSV son públicos.
+	for _, p := range []string{"/", "/explore", "/explore?op=venta&barrio=Retiro", "/listings/zonaprop/10000001", "/explore/export.csv?op=venta", "/signup"} {
 		if code, _, _ := c.do("GET", p, nil, nil); code != http.StatusOK {
 			t.Errorf("%s anónimo: %d", p, code)
 		}
 	}
 	_, body, _ := c.do("GET", "/", nil, nil)
-	if !strings.Contains(body, "Depto luminoso") || !strings.Contains(body, "Crear cuenta") || strings.Contains(body, "Mis búsquedas") {
-		t.Error("la portada debería mostrar avisos y los botones de cuenta, sin el menú de usuario")
+	if !strings.Contains(body, "Buscar en el libro") || !strings.Contains(body, "Crear cuenta") || strings.Contains(body, "Mis búsquedas") {
+		t.Error("la portada debería mostrar el buscador y los botones de cuenta, sin el menú de usuario")
+	}
+	_, body, _ = c.do("GET", "/explore", nil, nil)
+	if !strings.Contains(body, "Depto luminoso") || strings.Contains(body, "Limpiar todo") {
+		t.Error("explorar sin filtros debería mostrar los avisos y ningún filtro aplicado")
+	}
+	// Los filtros aplicados van arriba, cada uno con su link para quitarlo;
+	// un barrio escrito a mano se corrige al nombre guardado.
+	_, body, _ = c.do("GET", "/explore?op=venta&barrio=retiro&amb=2", nil, nil)
+	if !strings.Contains(body, "Quitar filtro: Retiro") || !strings.Contains(body, `href="/explore?amb=2&amp;op=venta"`) ||
+		!strings.Contains(body, "Limpiar todo") || !strings.Contains(body, "Depto luminoso") {
+		t.Error("explorar con filtros debería listarlos arriba con el link que los quita")
+	}
+	// Una zona que nadie buscó: se ofrece correr la búsqueda y aportarla.
+	_, body, _ = c.do("GET", "/explore?op=alquiler&barrio=Chacarita&amb=2", nil, nil)
+	if !strings.Contains(body, "Todavía nadie anotó Chacarita") ||
+		!strings.Contains(body, "portero search --operation alquiler --location chacarita --ambientes 2") {
+		t.Error("una zona sin datos debería ofrecer aportar la búsqueda")
+	}
+	// Hay avisos de la zona pero el filtro no deja ninguno: se ofrece aflojarlo.
+	_, body, _ = c.do("GET", "/explore?op=venta&barrio=Retiro&amb=7", nil, nil)
+	if !strings.Contains(body, "Ningún aviso cumple todos los filtros") || !strings.Contains(body, "Quitar filtro: 7 amb.") ||
+		strings.Contains(body, "portero search") {
+		t.Error("un filtro demasiado estrecho debería ofrecer quitar filtros, no aportar")
 	}
 	// Una sola semana de datos: en vez del gráfico, la explicación.
+	_, body, _ = c.do("GET", "/explore?op=venta&tab=evolucion", nil, nil)
 	if !strings.Contains(body, "Evolución semanal") || !strings.Contains(body, "por ahora hay 1 semana con datos") || strings.Contains(body, "data-chart") {
 		t.Error("la evolución con una semana debería explicar que falta historia")
 	}
@@ -415,7 +439,7 @@ func TestFavorites(t *testing.T) {
 	code, body, _ := ana.do("POST", "/favoritos/toggle?aviso=zonaprop/10000001", url.Values{}, map[string]string{
 		"HX-Request": "true", "X-CSRF-Token": ana.csrf,
 	})
-	if code != http.StatusOK || !strings.Contains(body, "★") || strings.Contains(body, "<html") {
+	if code != http.StatusOK || !strings.Contains(body, "star-on") || strings.Contains(body, "<html") {
 		t.Fatalf("estrella: %d %q", code, body)
 	}
 	if _, body, _ := ana.do("GET", "/explore?op=venta", nil, nil); !strings.Contains(body, "star-on") {
@@ -449,7 +473,7 @@ func TestFavorites(t *testing.T) {
 	if code, body, _ := ana.post("/favoritos", url.Values{"name": {"Para visitar"}}); code != http.StatusUnprocessableEntity || !strings.Contains(body, "ya tenés una lista") {
 		t.Errorf("lista repetida: %d", code)
 	}
-	if _, body, _ := ana.do("GET", "/listings/zonaprop/10000002", nil, nil); !strings.Contains(body, "★ Para visitar") {
+	if _, body, _ := ana.do("GET", "/listings/zonaprop/10000002", nil, nil); !strings.Contains(body, `btn-on" type="submit" aria-pressed="true"`) || !strings.Contains(body, "Para visitar") {
 		t.Error("la ficha no muestra la lista marcada")
 	}
 	lista := "/favoritos/" + listID
@@ -579,7 +603,7 @@ func TestViewsInWeb(t *testing.T) {
 	if !strings.Contains(body, "publicado hace 27 días") || !strings.Contains(body, "Vistas acumuladas") || !strings.Contains(body, "&#43;350") {
 		t.Error("la ficha debería mostrar vistas, días publicado y el gráfico")
 	}
-	if _, body, _ := c.do("GET", "/listings/zonaprop/10000001", nil, nil); !strings.Contains(body, "Todavía no se midieron") {
+	if _, body, _ := c.do("GET", "/listings/zonaprop/10000001", nil, nil); !strings.Contains(body, "sin medir") {
 		t.Error("un aviso sin medir debería explicarlo")
 	}
 	_, body, _ = c.do("GET", "/estadisticas?op=venta", nil, nil)

@@ -1,6 +1,6 @@
 {{define "content"}}{{$d := .Data}}
 <section class="auth">
-  <h1 class="auth-title"><span class="brand-mark" aria-hidden="true"></span>Crear cuenta</h1>
+  <h1 class="auth-title">Crear cuenta</h1>
   <p class="muted">Para guardar búsquedas y listas de avisos favoritos. Explorar no requiere cuenta.</p>
   {{with $d.Error}}<div class="alert alert-error" role="alert">{{.}}</div>{{end}}
   <form method="post" action="/signup" class="stack">
