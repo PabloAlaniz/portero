@@ -76,6 +76,16 @@ type CrawlStats struct {
 	Completed      bool `json:"completed"`
 }
 
+// NothingRead indica que la corrida terminó sin leer ninguna página: la
+// fuente salteó la búsqueda entera (la redirige o no la tiene). No es una
+// búsqueda sin resultados, y no sirve para dar avisos de baja.
+func (s CrawlStats) NothingRead() bool {
+	return s.Completed && s.Pages == 0 && !s.Resumed
+}
+
+// ErrNothingRead es el error de una corrida que no leyó ninguna página.
+var ErrNothingRead = errors.New("la búsqueda no devolvió ninguna página: ¿ubicación, tipo u operación inválidos? (la fuente redirige o da 404)")
+
 // ErrCrawlAborted indica que el crawl se cortó por demasiados challenges.
 var ErrCrawlAborted = errors.New("crawl abortado por challenges anti-bot consecutivos")
 

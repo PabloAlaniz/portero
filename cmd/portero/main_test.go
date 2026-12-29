@@ -104,6 +104,9 @@ func fakeSite(t *testing.T) *httptest.Server {
 			_, _ = w.Write(challenge)
 		case strings.Contains(p, "inexistente"):
 			http.NotFound(w, r)
+		case strings.Contains(p, "redirigida"):
+			// Un filtro que el sitio no conoce: manda a una búsqueda más amplia.
+			http.Redirect(w, r, "/departamentos-alquiler.html", http.StatusFound)
 		case strings.Contains(p, "sin-estado"):
 			_, _ = w.Write(noState)
 		case strings.Contains(p, "rotando"):
