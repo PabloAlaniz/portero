@@ -48,7 +48,9 @@ servidor no responde, la búsqueda sigue igual sin aportar.
 - **Un aporte no reescribe lo que escribió otro:** el texto, las fotos y la
   ubicación de un aviso los fija quien lo subió primero. Si después lo sube
   otra clave, solo se actualizan el precio y las expensas, y queda anotado
-  que también lo vio. Un aviso que el servidor bajó del sitio por su cuenta
+  que también lo vio. Si esa clave además leyó la página del aviso, completa
+  los datos que faltaban (sin cambiar ninguno de los que ya estaban) y deja
+  su medición de vistas. Un aviso que el servidor bajó del sitio por su cuenta
   no se modifica. Si un administrador deshabilita una clave, sus avisos
   dejan de estar protegidos y el próximo aporte los corrige.
 - **Fotos:** solo se guardan las fotos servidas por el CDN de la fuente; las

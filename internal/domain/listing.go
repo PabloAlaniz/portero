@@ -203,46 +203,58 @@ func (l Listing) KeepDetail(prev Listing) Listing {
 	if !prev.DetailLoaded || l.DetailLoaded {
 		return l
 	}
+	photos := l.Photos
+	l = l.CompleteWith(prev)
+	// La ficha trae la galería entera; la tarjeta, unas pocas fotos.
+	if len(prev.Photos) > len(photos) {
+		l.Photos = prev.Photos
+	}
+	l.DetailLoaded = true
+	return l
+}
+
+// CompleteWith llena lo que l no informa con lo que dice other, sin pisar
+// ningún dato de l.
+func (l Listing) CompleteWith(other Listing) Listing {
 	keep := func(cur, old string) string {
 		if cur != "" {
 			return cur
 		}
 		return old
 	}
-	l.Summary = keep(l.Summary, prev.Summary)
-	l.Description = keep(l.Description, prev.Description)
-	l.Features = mergeFeatures(prev.Features, l.Features)
-	l.Location.Address = keep(l.Location.Address, prev.Location.Address)
-	l.Location.Zone = keep(l.Location.Zone, prev.Location.Zone)
-	l.Location.Neighborhood = keep(l.Location.Neighborhood, prev.Location.Neighborhood)
-	l.Location.City = keep(l.Location.City, prev.Location.City)
-	l.Location.Province = keep(l.Location.Province, prev.Location.Province)
+	l.Summary = keep(l.Summary, other.Summary)
+	l.Description = keep(l.Description, other.Description)
+	l.Features = mergeFeatures(other.Features, l.Features)
+	l.Location.Address = keep(l.Location.Address, other.Location.Address)
+	l.Location.Zone = keep(l.Location.Zone, other.Location.Zone)
+	l.Location.Neighborhood = keep(l.Location.Neighborhood, other.Location.Neighborhood)
+	l.Location.City = keep(l.Location.City, other.Location.City)
+	l.Location.Province = keep(l.Location.Province, other.Location.Province)
 	if l.Geo == nil || !l.Geo.Valid() {
-		l.Geo = prev.Geo
+		l.Geo = other.Geo
 	}
-	if len(prev.Photos) > len(l.Photos) {
-		l.Photos = prev.Photos
+	if len(l.Photos) == 0 {
+		l.Photos = other.Photos
 	}
-	l.Publisher.ID = keep(l.Publisher.ID, prev.Publisher.ID)
-	l.Publisher.Name = keep(l.Publisher.Name, prev.Publisher.Name)
-	l.Publisher.URL = keep(l.Publisher.URL, prev.Publisher.URL)
-	l.Publisher.LogoURL = keep(l.Publisher.LogoURL, prev.Publisher.LogoURL)
+	l.Publisher.ID = keep(l.Publisher.ID, other.Publisher.ID)
+	l.Publisher.Name = keep(l.Publisher.Name, other.Publisher.Name)
+	l.Publisher.URL = keep(l.Publisher.URL, other.Publisher.URL)
+	l.Publisher.LogoURL = keep(l.Publisher.LogoURL, other.Publisher.LogoURL)
 	if len(l.Amenities) == 0 {
-		l.Amenities = prev.Amenities
+		l.Amenities = other.Amenities
 	}
 	if l.ModifiedAt == nil {
-		l.ModifiedAt = prev.ModifiedAt
+		l.ModifiedAt = other.ModifiedAt
 	}
 	if l.PublishedAt == nil {
-		l.PublishedAt = prev.PublishedAt
+		l.PublishedAt = other.PublishedAt
 	}
 	if l.DaysOnline == nil {
-		l.DaysOnline = prev.DaysOnline
+		l.DaysOnline = other.DaysOnline
 	}
 	if l.Views == nil {
-		l.Views = prev.Views
+		l.Views = other.Views
 	}
-	l.DetailLoaded = true
 	return l
 }
 
