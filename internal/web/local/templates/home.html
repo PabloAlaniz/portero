@@ -57,14 +57,25 @@
 
 <section aria-labelledby="r-title">
   <h2 id="r-title">Tus búsquedas</h2>
+  <form method="post" action="/fichas">
+  <input type="hidden" name="_t" value="{{.Token}}">
   <div class="table-wrap"><table class="data">
-    <thead><tr><th scope="col">Última vez</th><th scope="col">Búsqueda</th><th scope="col" class="num">Avisos</th><th scope="col" class="num">Veces</th></tr></thead>
+    <thead><tr><th scope="col">Búsqueda</th><th scope="col" class="num">Avisos</th>
+      <th scope="col" class="num">Con ficha</th><th scope="col" class="num">Por leer</th></tr></thead>
     <tbody>
     {{range $d.Recent}}
-    <tr><td><span class="sello">{{date .StartedAt}}</span></td><th scope="row"><a href="/resultados?k={{.Key}}">{{.Key}}</a></th><td class="num">{{.Listings}}</td><td class="num">{{.Runs}}</td></tr>
+    <tr><th scope="row" class="wrap"><a href="/resultados?k={{.Key}}">{{.Key}}</a><span class="sub">{{date .StartedAt}} · {{.Runs}} {{if eq .Runs 1}}vez{{else}}veces{{end}}</span></th>
+      <td class="num">{{.Active}}</td>
+      <td class="num">{{.DetailFresh}}</td>
+      <td class="num">{{if .DetailPending}}{{.DetailPending}} <button class="btn btn-sm" type="submit" name="k" value="{{.Key}}"{{if $d.Running}} disabled{{end}} aria-label="Leer fichas de {{.Key}}">Leer</button>{{else}}0{{end}}</td></tr>
     {{else}}<tr><td colspan="4" class="empty">Todavía no buscaste nada.</td></tr>{{end}}
     </tbody>
   </table></div>
+  {{if $d.Recent}}
+  <p class="hint">«Con ficha» son los avisos con la página leída en los últimos 30 días: suma descripción, comodidades y vistas a lo que da el listado. «Leer» trae hasta {{$d.DetailBatch}} fichas por vez sin repetir el listado, de la más vieja a la más nueva: unos 20 minutos.</p>
+  {{if $d.Server}}<label class="check"><input type="checkbox" name="aportar" checked> Aportar las fichas a la web compartida</label>{{end}}
+  {{end}}
+  </form>
   <p class="hint">Tus datos están en <code>{{$d.DBPath}}</code>.</p>
 </section>
 </div>

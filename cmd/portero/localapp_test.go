@@ -123,6 +123,34 @@ func TestLocalAppEndToEnd(t *testing.T) {
 	if _, home = get("/"); !strings.Contains(home, "departamentos-alquiler-rotando-local-orden-precio-ascendente") {
 		t.Error("la búsqueda debería figurar en el inicio")
 	}
+	// En el inicio: 1 ficha al día y 29 por leer (las que dieron 404), con
+	// su botón. Leerlas no repite el listado.
+	key := "zonaprop-departamentos-alquiler-rotando-local-orden-precio-ascendente"
+	if !strings.Contains(home, `<td class="num">1</td>`) || !strings.Contains(home, `29 <button class="btn btn-sm" type="submit" name="k" value="`+key+`"`) {
+		t.Errorf("faltan los conteos de fichas en el inicio:\n%s", home)
+	}
+	resp, err = cl.PostForm(hs.URL+"/fichas", url.Values{"_t": {tok[1]}, "k": {key}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	job = resp.Header.Get("Location")
+	req, _ = http.NewRequestWithContext(evCtx, http.MethodGet, hs.URL+job+"/eventos", nil)
+	if evResp, err = http.DefaultClient.Do(req); err != nil {
+		t.Fatal(err)
+	}
+	stream, _ = io.ReadAll(evResp.Body)
+	evResp.Body.Close()
+	if events = string(stream); !strings.Contains(events, `"redirect":"/resultados?k=`+key+`"`) ||
+		!strings.Contains(events, "Empiezan las fichas: 29") || strings.Contains(events, "Listado completo") {
+		t.Errorf("lectura de fichas; stream:\n%s", events)
+	}
+	if _, done = get(job + "/estado"); !strings.Contains(done, "Se pidieron 29 de 29 fichas") {
+		t.Errorf("estado final de las fichas: %s", done)
+	}
+	if n, _ := lib.RecentSearches(ctx, 1); len(n) != 1 || n[0].Runs != 1 || n[0].Active != 30 || n[0].DetailFresh != 1 {
+		t.Errorf("leer fichas no es otra corrida ni cambia los avisos: %+v", n)
+	}
 	// No se pudo pedir la clave: no quedó nada guardado.
 	if _, err := os.Stat(cfg.ContributeConfig); !os.IsNotExist(err) {
 		t.Errorf("no debería haber credenciales: %v", err)

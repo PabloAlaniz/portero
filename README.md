@@ -99,6 +99,10 @@ búsqueda»** viene marcada: la búsqueda se suma a una web compartida (ver
 [Aportar](#aportar-a-la-web-compartida)). Desmarcala para que quede
 solo en tu compu.
 
+«Tus búsquedas» muestra, de cada una, cuántos avisos tienen la ficha leída
+en los últimos 30 días y cuántas faltan. El botón **«Leer»** trae hasta 200
+fichas por vez, de la más vieja a la más nueva, sin repetir el listado.
+
 La web escucha solo en tu máquina (127.0.0.1): nadie más de tu red la ve.
 
 ## Buscar desde la terminal

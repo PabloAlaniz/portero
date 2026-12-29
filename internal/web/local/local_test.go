@@ -24,7 +24,11 @@ type fakeSearcher struct {
 	release chan struct{}
 	err     error
 	got     SearchForm
-	mu      sync.Mutex
+	// Lo pedido a Details.
+	detailsKey   string
+	detailsLimit int
+	detailsShare bool
+	mu           sync.Mutex
 }
 
 func (f *fakeSearcher) Search(ctx context.Context, form SearchForm, sink Sink) (SearchOutcome, error) {
@@ -42,10 +46,21 @@ func (f *fakeSearcher) Search(ctx context.Context, form SearchForm, sink Sink) (
 	return SearchOutcome{Key: "departamentos-alquiler-palermo", Pages: 4, Listings: 120, Total: 120}, f.err
 }
 
+func (f *fakeSearcher) Details(_ context.Context, key string, limit int, share bool, sink Sink) (SearchOutcome, error) {
+	f.mu.Lock()
+	f.detailsKey, f.detailsLimit, f.detailsShare = key, limit, share
+	f.mu.Unlock()
+	sink.Progress(Progress{Key: key, Details: 2, DetailsTotal: 2})
+	return SearchOutcome{Key: key, Shared: share}, f.err
+}
+
 type fakeLibrary struct{}
 
 func (fakeLibrary) RecentSearches(context.Context, int) ([]domain.LocalSearch, error) {
-	return []domain.LocalSearch{{Key: "departamentos-alquiler-palermo", Runs: 3, Listings: 60, StartedAt: time.Now()}}, nil
+	return []domain.LocalSearch{{
+		Key: "departamentos-alquiler-palermo", Runs: 3, Listings: 60, StartedAt: time.Now(),
+		Active: 58, DetailFresh: 41, DetailStale: 5,
+	}}, nil
 }
 
 func (fakeLibrary) SearchDashboard(_ context.Context, key string) ([]domain.ResultItem, error) {
@@ -397,4 +412,48 @@ func kinds(evs []sseEvent) string {
 		k[i] = e.kind
 	}
 	return strings.Join(k, " ")
+}
+
+func TestReadDetails(t *testing.T) {
+	e := newEnv(t)
+	const key = "departamentos-alquiler-palermo"
+	_, home := e.get(t, "/")
+	for _, want := range []string{
+		`<td class="num">58</td>`, `<td class="num">41</td>`,
+		`17 <button class="btn btn-sm" type="submit" name="k" value="` + key + `"`,
+		"Aportar las fichas a la web compartida", "hasta 200 fichas",
+	} {
+		if !strings.Contains(home, want) {
+			t.Errorf("inicio: falta %q", want)
+		}
+	}
+	// Sin token no arranca; sin búsqueda vuelve al inicio.
+	if r := e.post(t, "/fichas", url.Values{"k": {key}}); r.StatusCode != http.StatusForbidden {
+		t.Errorf("sin token: %d", r.StatusCode)
+	}
+	if r := e.post(t, "/fichas", url.Values{"_t": {e.token}}); r.Header.Get("Location") != "/" {
+		t.Errorf("sin búsqueda: %s", r.Header.Get("Location"))
+	}
+	resp := e.post(t, "/fichas", url.Values{"_t": {e.token}, "k": {key}, "aportar": {"on"}})
+	loc := resp.Header.Get("Location")
+	if resp.StatusCode != http.StatusSeeOther || !regexp.MustCompile(`^/buscar/\d+$`).MatchString(loc) {
+		t.Fatalf("fichas: %d %s", resp.StatusCode, loc)
+	}
+	var body string
+	for deadline := time.Now().Add(2 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		if _, body = e.get(t, loc+"/estado"); strings.Contains(body, "Se pidieron") || time.Now().After(deadline) {
+			break
+		}
+	}
+	if !strings.Contains(body, "Se pidieron 2 de 2 fichas, aportadas a la web compartida") || !strings.Contains(body, "/resultados?k="+key) {
+		t.Errorf("estado final: %s", body)
+	}
+	if _, page := e.get(t, loc); !strings.Contains(page, "Leyendo fichas") || !strings.Contains(page, key+" · se aporta") {
+		t.Errorf("página de la lectura: %s", page)
+	}
+	e.searcher.mu.Lock()
+	defer e.searcher.mu.Unlock()
+	if e.searcher.detailsKey != key || e.searcher.detailsLimit != DetailBatch || !e.searcher.detailsShare {
+		t.Errorf("pedido: %q %d %v", e.searcher.detailsKey, e.searcher.detailsLimit, e.searcher.detailsShare)
+	}
 }

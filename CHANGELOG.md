@@ -11,6 +11,9 @@ release en GitHub las arma goreleaser a partir de ellos.
 ### Agregado
 
 - Servidor: se guarda cuándo se leyó por última vez la ficha de cada aviso.
+- `portero app`: «Tus búsquedas» muestra cuántos avisos de cada búsqueda
+  tienen la ficha al día y cuántas faltan, con un botón para leer hasta 200
+  fichas por vez sin repetir el listado.
 - Web: `/zonas` muestra cuántos avisos de cada zona tienen la ficha leída
   en los últimos 30 días y cuál es la ficha más vieja, y se puede ordenar
   por las zonas más viejas o con más fichas por leer. Ya no se corta en 500
@@ -21,6 +24,8 @@ release en GitHub las arma goreleaser a partir de ellos.
 
 ### Arreglado
 
+- `portero app`: después de repetir una búsqueda, la página de un aviso con
+  ficha mostraba el precio de cuando se leyó la ficha.
 - Servidor: la ficha de un aviso seguido de una fuente que no informa vistas
   se volvía a pedir cada hora; ahora, una vez por día. Una ficha que falla
   (por ejemplo, un aviso que ya no existe) espera antes de pedirse de nuevo.

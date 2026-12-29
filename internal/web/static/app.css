@@ -377,6 +377,7 @@ table.data { width: 100%; border-collapse: collapse; font-size: .95rem; }
 .pager { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 1.5rem; }
 .data .sub { display: block; font-size: .78rem; color: var(--muted); font-weight: 400; }
 .data th[scope="row"] { text-align: left; font-weight: 650; font-size: .95rem; color: var(--text); border-bottom: 1px solid var(--border); }
+.data th.wrap { white-space: normal; overflow-wrap: anywhere; }
 .row-current th, .row-current td, .row-target td, .data .row-current th[scope="row"] { background: var(--accent-soft); }
 
 .badge { display: inline-block; padding: .1rem .5rem; border-radius: var(--radius); font-size: .8rem; font-weight: 600; background: var(--surface-2); color: var(--muted); white-space: nowrap; }

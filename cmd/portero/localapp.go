@@ -18,6 +18,7 @@ import (
 
 	"github.com/pabloalaniz/portero/internal/adapters/exporter/sqlitestore"
 	"github.com/pabloalaniz/portero/internal/app"
+	"github.com/pabloalaniz/portero/internal/config"
 	"github.com/pabloalaniz/portero/internal/domain"
 	"github.com/pabloalaniz/portero/internal/ports"
 	"github.com/pabloalaniz/portero/internal/usecase"
@@ -160,13 +161,7 @@ func (s localSearcher) Search(ctx context.Context, f local.SearchForm, sink loca
 	if err != nil {
 		return local.SearchOutcome{}, err
 	}
-	cfg := s.g.cfg
-	cfg.Format, cfg.Out = "sqlite", s.db
-	// Checkpoints junto a la base: una búsqueda frenada sigue donde quedó.
-	cfg.CheckpointDir = filepath.Join(filepath.Dir(s.db), "checkpoints")
-	// El checkbox manda: marcado aporta (la clave se crea sola la primera
-	// vez) aunque se haya corrido `contribute off`; desmarcado no aporta.
-	cfg.Share, cfg.ShareForced, cfg.ShareDisabled = f.Share, f.Share, !f.Share
+	cfg := s.config(f.Share)
 	key := defaultResumeKey(cat, sq)
 	src, err := cat.Get(sq.Source)
 	if err != nil {
@@ -210,27 +205,87 @@ func (s localSearcher) Search(ctx context.Context, f local.SearchForm, sink loca
 		live.listingDone()
 		// Segunda etapa: fichas (días publicado, vistas, descripción) de los
 		// avisos nuevos o modificados desde la última lectura.
-		runErr = s.details(ctx, a, out, key, live)
+		var pending []domain.Listing
+		if pending, runErr = s.pending(ctx, func(lib *sqlitestore.Store) ([]domain.Listing, error) {
+			return lib.PendingDetails(ctx, key)
+		}); runErr == nil {
+			runErr = s.details(ctx, a, out, pending, live)
+		}
 	}
 	trackErr := track(complete)
 	return outcome, errors.Join(runErr, trackErr, out.Close())
 }
 
-// details lee las fichas pendientes de la búsqueda y las guarda. Un aviso
-// cuya ficha falla se saltea (se reintenta la próxima vez); el anti-bot o
+// config es la configuración de una corrida de la web local: guarda en la
+// base SQLite y aporta según la casilla.
+func (s localSearcher) config(share bool) config.Config {
+	cfg := s.g.cfg
+	cfg.Format, cfg.Out = "sqlite", s.db
+	// Checkpoints junto a la base: una búsqueda frenada sigue donde quedó.
+	cfg.CheckpointDir = filepath.Join(filepath.Dir(s.db), "checkpoints")
+	// El checkbox manda: marcado aporta (la clave se crea sola la primera
+	// vez) aunque se haya corrido `contribute off`; desmarcado no aporta.
+	cfg.Share, cfg.ShareForced, cfg.ShareDisabled = share, share, !share
+	return cfg
+}
+
+// Details lee solo las fichas de una búsqueda guardada, sin repetir el
+// listado: hasta limit, las que faltan o vencieron, de la más vieja a la
+// más nueva.
+func (s localSearcher) Details(ctx context.Context, key string, limit int, share bool, sink local.Sink) (local.SearchOutcome, error) {
+	outcome := local.SearchOutcome{Key: key}
+	pending, err := s.pending(ctx, func(lib *sqlitestore.Store) ([]domain.Listing, error) {
+		return lib.OldestDetails(ctx, key, limit)
+	})
+	if err != nil || len(pending) == 0 {
+		return outcome, err
+	}
+	cat, err := s.g.catalog()
+	if err != nil {
+		return outcome, err
+	}
+	srcID := pending[0].Source
+	src, err := cat.Get(srcID)
+	if err != nil {
+		return outcome, err
+	}
+	live := newLiveReporter(sink, src, key)
+	a, err := app.New(s.config(share), s.logger, app.WithObserver(live.onFetch, live.onWait))
+	if err != nil {
+		return outcome, err
+	}
+	defer a.Close()
+	a.Identify("app", version)
+	out, err := a.Exporter(srcID, local.KeyOperation(key), false) //nolint:contextcheck // abre la base local, no hace pedidos
+	if err != nil {
+		return outcome, err
+	}
+	outcome.Shared = a.Sharing()
+	return outcome, errors.Join(s.details(ctx, a, out, pending, live), out.Close())
+}
+
+// pending abre la base local y elige las fichas a leer.
+func (s localSearcher) pending(ctx context.Context, pick func(*sqlitestore.Store) ([]domain.Listing, error)) ([]domain.Listing, error) {
+	lib, err := sqlitestore.Open(ctx, s.db, "")
+	if err != nil {
+		return nil, err
+	}
+	pending, err := pick(lib)
+	return pending, errors.Join(err, lib.Close())
+}
+
+// details lee las fichas de pending y las guarda. Un aviso cuya ficha falla
+// se saltea y queda anotado (se reintenta más adelante); el anti-bot o
 // frenar cortan la etapa.
-func (s localSearcher) details(ctx context.Context, a *app.App, out ports.ListingExporter, key string, live *liveReporter) error {
+func (s localSearcher) details(ctx context.Context, a *app.App, out ports.ListingExporter, pending []domain.Listing, live *liveReporter) error {
+	if len(pending) == 0 {
+		return nil
+	}
 	lib, err := sqlitestore.Open(ctx, s.db, "")
 	if err != nil {
 		return err
 	}
-	pending, err := lib.PendingDetails(ctx, key)
-	if cerr := lib.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil || len(pending) == 0 {
-		return err
-	}
+	defer lib.Close()
 	uc := usecase.NewGetListingDetail(a.Deps)
 	live.detailsStart(len(pending))
 	for i, l := range pending {
@@ -261,6 +316,11 @@ func (s localSearcher) details(ctx context.Context, a *app.App, out ports.Listin
 				return err
 			}
 			merged = &m
+		}
+		if merged == nil {
+			if err := lib.MarkDetailTried(ctx, l.Ref().String(), time.Now()); err != nil {
+				a.Logger.Warn("no se pudo anotar el intento", "id", l.ID, "error", err)
+			}
 		}
 		live.detailDone(i, l, merged, problem)
 	}

@@ -3,6 +3,8 @@ package sqlitestore
 import (
 	"context"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -176,5 +178,135 @@ func TestPendingDetails(t *testing.T) {
 	}
 	if got := ids(); len(got) != 2 || got[0] != "10000002" {
 		t.Fatalf("modificado: %v (primero los que nunca se leyeron)", got)
+	}
+}
+
+// Los conteos de fichas de una búsqueda y la cola de las más viejas aplican
+// la misma regla que domain.DetailPolicy.Level: cada caso se clasifica con
+// las dos.
+func TestDetailCountsAndOldest(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(ctx, filepath.Join(t.TempDir(), "portero.db"), domain.OperationRent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	now := time.Date(2026, 11, 6, 12, 0, 0, 0, time.UTC)
+	s.now = func() time.Time { return now }
+	ago := func(days int) *time.Time {
+		at := now.Add(-time.Duration(days) * 24 * time.Hour)
+		return &at
+	}
+	cases := []struct{ detailAt, modifiedAt *time.Time }{
+		{nil, nil},         // 1: solo listado
+		{nil, ago(1)},      // 2: solo listado, modificado
+		{ago(1), nil},      // 3: ficha vigente
+		{ago(1), ago(5)},   // 4: vigente, se modificó antes de leerla
+		{ago(1), ago(1)},   // 5: vigente, modificada en el mismo instante
+		{ago(5), ago(1)},   // 6: vencida, se modificó después
+		{ago(29), nil},     // 7: vigente por poco
+		{ago(31), nil},     // 8: vencida por antigüedad
+		{ago(40), ago(50)}, // 9: vencida, la más vieja
+	}
+	_ = s.StartRun(ctx, "retiro", now)
+	want := map[domain.DetailLevel]int{}
+	for i, c := range cases {
+		id := strconv.Itoa(i + 1)
+		l := withID(listing(1_000_000, 0, now.Add(-time.Hour)), id)
+		if err := s.Write(ctx, l); err != nil {
+			t.Fatal(err)
+		}
+		var detailAt, modifiedAt any
+		if c.detailAt != nil {
+			detailAt = c.detailAt.Format(time.RFC3339)
+		}
+		if c.modifiedAt != nil {
+			modifiedAt = c.modifiedAt.Format(time.RFC3339)
+		}
+		if _, err := s.db.ExecContext(ctx, `UPDATE listings SET detail_at=?, modified_at=? WHERE id=?`, detailAt, modifiedAt, "zonaprop/"+id); err != nil {
+			t.Fatal(err)
+		}
+		want[domain.DefaultDetailPolicy.Level(c.detailAt, c.modifiedAt, now)]++
+	}
+	_, _ = s.FinishRun(ctx, true, now)
+
+	recent, err := s.RecentSearches(ctx, 5)
+	if err != nil || len(recent) != 1 {
+		t.Fatalf("búsquedas: %+v %v", recent, err)
+	}
+	r := recent[0]
+	if r.Active != len(cases) || r.DetailFresh != want[domain.DetailFresh] || r.DetailStale != want[domain.DetailStale] {
+		t.Errorf("activos=%d vigentes=%d vencidas=%d, se esperaba %d, %d y %d",
+			r.Active, r.DetailFresh, r.DetailStale, len(cases), want[domain.DetailFresh], want[domain.DetailStale])
+	}
+	if r.DetailPending() != want[domain.DetailCard]+want[domain.DetailStale] {
+		t.Errorf("pendientes = %d", r.DetailPending())
+	}
+
+	oldest := func(limit int) []string {
+		t.Helper()
+		ls, err := s.OldestDetails(ctx, "retiro", limit)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, l := range ls {
+			out = append(out, l.ID)
+		}
+		return out
+	}
+	// Primero las que nunca se leyeron, después de la más vieja a la más nueva.
+	if got := strings.Join(oldest(10), ","); got != "1,2,9,8,6" {
+		t.Errorf("cola = %s", got)
+	}
+	if got := strings.Join(oldest(2), ","); got != "1,2" {
+		t.Errorf("tope = %s", got)
+	}
+	// Una ficha que falló pasa al final según la fecha del intento.
+	if err := s.MarkDetailTried(ctx, "zonaprop/1", now); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(oldest(10), ","); got != "2,9,8,6,1" {
+		t.Errorf("cola después del intento = %s", got)
+	}
+	// Un aviso dado de baja no se cuenta ni se pide.
+	if _, err := s.db.ExecContext(ctx, `UPDATE listings SET delisted_at=? WHERE id='zonaprop/2'`, now.Format(time.RFC3339)); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(oldest(10), ","); got != "9,8,6,1" {
+		t.Errorf("cola sin la baja = %s", got)
+	}
+}
+
+// La tarjeta de un listado conserva lo que dio la ficha, pero su precio
+// también queda en el aviso guardado.
+func TestCardKeepsDetailAndUpdatesPrice(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(ctx, filepath.Join(t.TempDir(), "portero.db"), domain.OperationRent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	t0 := time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
+	full := listing(1_000_000, 0, t0)
+	full.DetailLoaded, full.Description = true, "Al frente"
+	if err := s.Write(ctx, full); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Write(ctx, listing(1_200_000, 0, t0.Add(24*time.Hour))); err != nil {
+		t.Fatal(err)
+	}
+	l, _, _, err := s.ListingWithHistory(ctx, "zonaprop/48845214")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l.Description != "Al frente" || !l.DetailLoaded {
+		t.Errorf("la tarjeta borró la ficha: %+v", l)
+	}
+	if p, _ := l.MainPrice(domain.OperationRent); p.Amount != 1_200_000 {
+		t.Errorf("precio guardado = %v", p.Amount)
+	}
+	if n := count(t, s, `SELECT COUNT(*) FROM listings WHERE detail_at = ?`, t0.Format(time.RFC3339)); n != 1 {
+		t.Error("la tarjeta movió la fecha de la ficha")
 	}
 }

@@ -1,7 +1,7 @@
 {{define "content"}}{{$j := .Data}}
 <div class="page-head">
-  <div><h1>Buscando</h1>
-  <p class="muted">{{if $j.Form.URL}}{{$j.Form.URL}}{{else}}{{$j.Form.Type}} en {{$j.Form.Operation}} · {{$j.Form.Location}}{{end}}{{if $j.Form.Share}} · se aporta{{end}}</p></div>
+  <div><h1>{{if $j.DetailsOnly}}Leyendo fichas{{else}}Buscando{{end}}</h1>
+  <p class="muted">{{if $j.DetailsOnly}}{{$j.Key}}{{else if $j.Form.URL}}{{$j.Form.URL}}{{else}}{{$j.Form.Type}} en {{$j.Form.Operation}} · {{$j.Form.Location}}{{end}}{{if $j.Form.Share}} · se aporta{{end}}</p></div>
   {{if not $j.Done}}
   <form method="post" action="/buscar/{{$j.ID}}/frenar" data-live-hide>
     <input type="hidden" name="_t" value="{{.Token}}">
@@ -28,16 +28,19 @@
 
 {{define "status"}}
 {{if .Done}}
-  {{if .Stopped}}<div class="alert" role="status">Frenaste la búsqueda. Quedaron guardados {{.Listings}} avisos{{if .Total}} de {{.Total}}{{end}}; si la volvés a buscar, sigue desde donde quedó.</div>
+  {{if and .DetailsOnly (not .Err)}}<div class="alert{{if not (or .Stopped .Blocked)}} alert-ok{{end}}" role="status">{{if .Stopped}}Frenaste la lectura. {{else if .Blocked}}El portal frenó la lectura porque pidió verificar que no sos un robot. Probá de nuevo más tarde. {{end}}{{if .DetailsTotal}}Se pidieron {{.Details}} de {{.DetailsTotal}} fichas{{if .Outcome.Shared}}, aportadas a la web compartida{{end}}. Las que no se pudieron leer quedan para más adelante.{{else if not (or .Stopped .Blocked)}}No había fichas por leer en esta búsqueda.{{end}}</div>
+  {{else if .Stopped}}<div class="alert" role="status">Frenaste la búsqueda. Quedaron guardados {{.Listings}} avisos{{if .Total}} de {{.Total}}{{end}}; si la volvés a buscar, sigue desde donde quedó.</div>
   {{else if .Blocked}}<div class="alert" role="status">El portal frenó la búsqueda porque pidió verificar que no sos un robot. Quedaron guardados {{.Listings}} avisos{{if .Total}} de {{.Total}}{{end}}. Probá de nuevo más tarde: sigue desde donde quedó.</div>
   {{else if .Err}}<div class="alert alert-error" role="alert">La búsqueda falló: {{.Err}}</div>
   {{else}}<div class="alert alert-ok" role="status">Listo: {{.Listings}} avisos{{if .DetailsTotal}} y {{.Details}} fichas{{end}}{{if .Outcome.Shared}}, aportados a la web compartida{{end}}.</div>{{end}}
   <p>{{if .Outcome.Key}}<a class="btn btn-primary" href="/resultados?k={{.Outcome.Key}}">Ver resultados</a> {{end}}<a class="btn" href="/">Nueva búsqueda</a></p>
 {{else if .InDetails}}
-  <p class="resumen" data-shape="fichas">Listado completo: <strong data-k="listings">{{.Listings}}</strong> avisos guardados. Ahora se lee la página de cada uno, con sus días publicado, vistas y descripción: van <strong><span data-k="details">{{.Details}}</span> de <span data-k="detailsTotal">{{.DetailsTotal}}</span></strong><span data-k="eta">{{with .ETA}} · faltan {{.}}{{end}}</span>.</p>
+  <p class="resumen" data-shape="fichas">{{if .DetailsOnly}}Se lee la página de cada aviso, con sus días publicado, vistas y descripción, sin repetir el listado: van{{else}}Listado completo: <strong data-k="listings">{{.Listings}}</strong> avisos guardados. Ahora se lee la página de cada uno, con sus días publicado, vistas y descripción: van{{end}} <strong><span data-k="details">{{.Details}}</span> de <span data-k="detailsTotal">{{.DetailsTotal}}</span></strong><span data-k="eta">{{with .ETA}} · faltan {{.}}{{end}}</span>.</p>
   <progress class="progress" max="100" value="{{.DetailsPercent}}" data-k="detailsPercent" aria-label="Avance de las fichas">{{.DetailsPercent}} %</progress>
   <p><a class="btn" href="/resultados?k={{.Key}}">Ver resultados mientras tanto</a></p>
-  <p class="muted small">Se leen primero las páginas de los avisos nuevos. Podés frenar cuando quieras: las que falten se piden en la próxima búsqueda.</p>
+  <p class="muted small">{{if .DetailsOnly}}Se leen primero las que nunca se leyeron y después las más viejas. Podés frenar cuando quieras: lo leído queda guardado.{{else}}Se leen primero las páginas de los avisos nuevos. Podés frenar cuando quieras: las que falten se piden en la próxima búsqueda.{{end}}</p>
+{{else if .DetailsOnly}}
+  <p class="resumen" data-shape="listado">Eligiendo las fichas más viejas de la búsqueda…</p>
 {{else}}
   <p class="resumen" data-shape="listado{{if .Total}}-total{{end}}">Van <strong data-k="listings">{{.Listings}}</strong> avisos{{if .Total}} de <span data-k="total">{{.Total}}</span> publicados (<span data-k="percent">{{.Percent}}</span> %){{else}}; todavía se está calculando el total{{end}}, en <span data-k="pages">{{.Pages}}</span> páginas leídas<span data-k="eta">{{with .ETA}} · faltan {{.}}{{end}}</span>.</p>
   <progress class="progress" max="100" value="{{.Percent}}" data-k="percent" aria-label="Avance de la búsqueda">{{.Percent}} %</progress>
