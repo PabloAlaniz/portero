@@ -236,6 +236,8 @@ type ListingRow struct {
 	PrevViewsAt *time.Time `json:"prev_views_at,omitempty"`
 	// DaysOnline: días publicado según la ficha, a la fecha de ViewsAt.
 	DaysOnline *int `json:"days_online,omitempty"`
+	// DetailAt: última vez que se leyó la ficha. nil = solo listado.
+	DetailAt *time.Time `json:"detail_at,omitempty"`
 }
 
 // ViewsPerDay son las vistas por día publicado (ok=false sin medición).

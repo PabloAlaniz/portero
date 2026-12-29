@@ -116,7 +116,7 @@ var rowCols = `l.id, l.url, l.title, l.property_type, l.neighborhood, l.address,
 	COALESCE(` + priceExpr + `, 0), COALESCE(l.currency, ''), COALESCE(l.expenses, 0), COALESCE(l.expenses_currency, ''),
 	COALESCE(` + areaExpr + `, 0), COALESCE(l.rooms, 0), COALESCE(l.bedrooms, 0), COALESCE(l.bathrooms, 0),
 	COALESCE(l.data->'photos'->>0, ''), l.first_seen_at, l.last_seen_at, l.delisted_at, COALESCE(` + realPrice("fp.amount", "l.currency") + `, 0),
-	l.views, l.views_at, l.prev_views, l.prev_views_at, l.days_online`
+	l.views, l.views_at, l.prev_views, l.prev_views_at, l.days_online, l.detail_at`
 
 // scanRow escanea las columnas de rowCols y, al final, las extra.
 func scanRow(row pgx.Row, extra ...any) (domain.ListingRow, error) {
@@ -126,7 +126,7 @@ func scanRow(row pgx.Row, extra ...any) (domain.ListingRow, error) {
 		&r.ID, &r.URL, &r.Title, &r.PropertyType, &r.Neighborhood, &r.Address,
 		&r.Price, &cur, &r.Expenses, &expCur, &r.AreaM2, &r.Rooms, &r.Bedrooms, &r.Bathrooms,
 		&r.Photo, &r.FirstSeenAt, &r.LastSeenAt, &r.DelistedAt, &r.FirstPrice,
-		&r.Views, &r.ViewsAt, &r.PrevViews, &r.PrevViewsAt, &r.DaysOnline,
+		&r.Views, &r.ViewsAt, &r.PrevViews, &r.PrevViewsAt, &r.DaysOnline, &r.DetailAt,
 	}
 	if err := row.Scan(append(dst, extra...)...); err != nil {
 		return r, err
