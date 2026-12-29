@@ -37,3 +37,13 @@ func TestSlugifyZoneNames(t *testing.T) {
 		}
 	}
 }
+
+func TestZoneDetailCounts(t *testing.T) {
+	z := ZoneFreshness{Active: 8, DetailFresh: 2, DetailStale: 1}
+	if z.DetailPending() != 6 || z.DetailShare() != 25 {
+		t.Errorf("pendientes=%d porcentaje=%v", z.DetailPending(), z.DetailShare())
+	}
+	if empty := (ZoneFreshness{}); empty.DetailPending() != 0 || empty.DetailShare() != 0 {
+		t.Errorf("zona vacía: %d %v", empty.DetailPending(), empty.DetailShare())
+	}
+}

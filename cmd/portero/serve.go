@@ -266,7 +266,7 @@ func newWebServer(ctx context.Context, g *globalFlags, db *pgstore.DB, logger *s
 		Auth:    auth, Searches: usecase.NewSavedSearches(db, clock), Favorites: favorites,
 		Compare:  usecase.NewCompare(fetch.Deps, db),
 		Listings: querycache.New(db, 0, clock.Now), Coverage: db, Jobs: db, Health: db.Ping, Clock: clock, Logger: logger,
-		TrustProxy: f.trustProxy, SignupClosed: !f.signup, Contributions: contrib, Freshness: db,
+		TrustProxy: f.trustProxy, SignupClosed: !f.signup, Contributions: contrib, Freshness: querycache.NewFreshness(db, 0, clock.Now),
 		TagManagerID: strings.TrimSpace(f.tagManager),
 	})
 	if err != nil {

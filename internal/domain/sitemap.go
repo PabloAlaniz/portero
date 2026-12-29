@@ -49,6 +49,23 @@ type ZoneFreshness struct {
 	// Contributors: aportantes distintos que vieron avisos de la zona en
 	// los últimos 30 días.
 	Contributors int `json:"contributors"`
+	// DetailFresh y DetailStale: avisos activos con la ficha vigente y con
+	// la ficha vencida (ver DetailPolicy). El resto solo se vio en listados.
+	DetailFresh int `json:"detail_fresh"`
+	DetailStale int `json:"detail_stale"`
+	// OldestDetail: la ficha leída hace más tiempo (nil si no hay ninguna).
+	OldestDetail *time.Time `json:"oldest_detail,omitempty"`
+}
+
+// DetailPending son los avisos activos cuya ficha falta leer o releer.
+func (z ZoneFreshness) DetailPending() int { return max(z.Active-z.DetailFresh, 0) }
+
+// DetailShare es el porcentaje de avisos activos con la ficha vigente.
+func (z ZoneFreshness) DetailShare() float64 {
+	if z.Active <= 0 {
+		return 0
+	}
+	return 100 * float64(z.DetailFresh) / float64(z.Active)
 }
 
 // FreshnessReport es la página pública de cobertura: qué zonas tienen datos

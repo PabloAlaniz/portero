@@ -191,3 +191,31 @@ func (c *Cache) Neighborhoods(ctx context.Context) ([]domain.NeighborhoodCount, 
 		return c.ListingQuery.Neighborhoods(ctx)
 	})
 }
+
+// FreshnessTTL es cuánto vale el informe de zonas: recorre todos los avisos
+// activos y cambia de a poco.
+const FreshnessTTL = 10 * time.Minute
+
+// Freshness decora un ports.FreshnessQuery. El informe guardado se comparte
+// entre pedidos: quien lo recibe no debe modificarlo.
+type Freshness struct {
+	q ports.FreshnessQuery
+	c *Cache
+}
+
+var _ ports.FreshnessQuery = (*Freshness)(nil)
+
+// NewFreshness envuelve q. ttl <= 0 usa FreshnessTTL; now nil usa time.Now.
+func NewFreshness(q ports.FreshnessQuery, ttl time.Duration, now func() time.Time) *Freshness {
+	if ttl <= 0 {
+		ttl = FreshnessTTL
+	}
+	return &Freshness{q: q, c: New(nil, ttl, now)}
+}
+
+// Freshness implementa ports.FreshnessQuery.
+func (f *Freshness) Freshness(ctx context.Context, now time.Time) (domain.FreshnessReport, error) {
+	return load(ctx, f.c, "Freshness", func(ctx context.Context) (domain.FreshnessReport, error) {
+		return f.q.Freshness(ctx, now)
+	})
+}

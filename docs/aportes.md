@@ -88,8 +88,10 @@ defecto (`--contributions=false` para apagarlo). El servidor
 no se aporta a sí mismo aunque la máquina tenga una clave guardada.
 
 La página pública **`/zonas`** muestra qué tan al día está cada zona:
-último dato, avisos activos y cuántos aportantes la vieron en 30 días, con
-el comando exacto para sumarla (`portero search --location <zona>`).
+último dato, avisos activos, cuántos tienen la ficha leída en los últimos
+30 días y cuántos aportantes la vieron en 30 días, con el comando exacto
+para sumarla (`portero search --location <zona>`). Se puede ordenar por
+las zonas más viejas o por las que tienen más fichas por leer.
 
 Lo único que el servidor baja por su cuenta es barato:
 

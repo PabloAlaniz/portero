@@ -24,10 +24,19 @@ portero search --location {{$d.Example}}</code></pre>
 </section>
 
 <section class="seccion" aria-labelledby="z-list">
-  <h2 id="z-list">Qué tan al día está cada zona</h2>
+  <div class="table-head">
+    <h2 id="z-list">Qué tan al día está cada zona</h2>
+    <nav class="segmented no-print" aria-label="Orden">
+      <a href="/zonas#z-list" {{if eq $d.Sort "recientes"}}aria-current="true"{{end}}>Más recientes</a>
+      <a href="/zonas?orden=viejas#z-list" {{if eq $d.Sort "viejas"}}aria-current="true"{{end}}>Más viejas</a>
+      <a href="/zonas?orden=fichas#z-list" {{if eq $d.Sort "fichas"}}aria-current="true"{{end}}>Más fichas por leer</a>
+    </nav>
+  </div>
+  {{if $d.Active}}<p class="hint">De {{int $d.Active}} avisos activos, <strong>{{int $d.DetailFresh}}</strong> tienen la ficha leída en los últimos 30 días, {{int $d.DetailStale}} la tienen vencida y {{int $d.DetailCard}} solo se vieron en un listado. El listado da precio, superficie y ambientes; la ficha suma la descripción, las comodidades y las vistas.</p>{{end}}
   <div class="table-wrap libro-wrap tabla-media"><table class="data libro-fijo">
     <thead><tr><th scope="col" class="col-sello">Último dato</th><th scope="col">Zona</th><th scope="col">Estado</th>
-      <th scope="col" class="num">Avisos activos</th><th scope="col" class="num">Aportaron en 30 días</th></tr></thead>
+      <th scope="col" class="num">Avisos activos</th><th scope="col" class="num">Con ficha al día</th><th scope="col">Ficha más vieja</th>
+      <th scope="col" class="num">Aportaron en 30 días</th></tr></thead>
     <tbody>
     {{range $d.Rows}}
     <tr>
@@ -35,9 +44,11 @@ portero search --location {{$d.Example}}</code></pre>
       <th scope="row">{{.Neighborhood}}<span class="muted small">{{if .City}} · {{.City}}{{end}}</span></th>
       <td>{{if eq (print .State) "fresh"}}<strong>al día</strong>{{else if eq (print .State) "aging"}}de esta semana{{else}}<span class="muted">vieja, {{ago .LastSeen}}</span>{{end}}</td>
       <td class="num">{{int .Active}}</td>
+      <td class="num">{{int .DetailFresh}} <span class="muted small">{{pctPlain .DetailShare}}</span></td>
+      <td>{{with .OldestDetail}}<time class="sello" datetime="{{.Format "2006-01-02"}}">{{stamp .}}</time>{{else}}<span class="muted">sin fichas</span>{{end}}</td>
       <td class="num">{{.Contributors}}</td>
     </tr>
-    {{else}}<tr><td colspan="5" class="empty">Todavía no hay aportes. Sé la primera persona en sumar tu zona.</td></tr>{{end}}
+    {{else}}<tr><td colspan="7" class="empty">Todavía no hay aportes. Sé la primera persona en sumar tu zona.</td></tr>{{end}}
     </tbody>
   </table></div>
 </section>

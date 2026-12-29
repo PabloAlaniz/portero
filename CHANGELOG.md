@@ -11,6 +11,10 @@ release en GitHub las arma goreleaser a partir de ellos.
 ### Agregado
 
 - Servidor: se guarda cuándo se leyó por última vez la ficha de cada aviso.
+- Web: `/zonas` muestra cuántos avisos de cada zona tienen la ficha leída
+  en los últimos 30 días y cuál es la ficha más vieja, y se puede ordenar
+  por las zonas más viejas o con más fichas por leer. Ya no se corta en 500
+  zonas.
 - Aportes: quien lee la página de un aviso que subió otra persona completa
   los datos que faltaban y deja su medición de vistas, sin cambiar los que
   ya estaban.

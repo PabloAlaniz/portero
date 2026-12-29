@@ -162,3 +162,26 @@ func TestCacheBoundsEntries(t *testing.T) {
 		t.Fatalf("entradas = %d, tope %d", n, maxEntries)
 	}
 }
+
+type fakeFreshness struct{ calls atomic.Int32 }
+
+func (f *fakeFreshness) Freshness(context.Context, time.Time) (domain.FreshnessReport, error) {
+	return domain.FreshnessReport{Contributions30d: int(f.calls.Add(1))}, nil
+}
+
+func TestFreshnessReusesReportUntilTTL(t *testing.T) {
+	now := time.Date(2026, 1, 5, 12, 0, 0, 0, time.UTC)
+	q := &fakeFreshness{}
+	c := NewFreshness(q, 0, func() time.Time { return now })
+	ctx := context.Background()
+	for range 3 {
+		if rep, err := c.Freshness(ctx, now); err != nil || rep.Contributions30d != 1 {
+			t.Fatalf("informe = %+v, %v", rep, err)
+		}
+		now = now.Add(4 * time.Minute)
+	}
+	now = now.Add(FreshnessTTL)
+	if rep, _ := c.Freshness(ctx, now); rep.Contributions30d != 2 {
+		t.Errorf("vencido el plazo no se recalculó: %+v", rep)
+	}
+}
