@@ -7,6 +7,7 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/pabloalaniz/portero/internal/domain"
 	"github.com/pabloalaniz/portero/internal/ports"
@@ -35,6 +36,8 @@ type spotEnv struct {
 	page      []domain.Listing // los avisos que muestra la página de evidencia
 	extra     []domain.Listing // avisos subidos sin evidencia
 	written   []domain.Listing // lo que se guardó en el último aporte
+	limits    usecase.ContributionLimits
+	fetches   int // fichas pedidas al sitio en el último aporte
 }
 
 func (e *spotEnv) ingest(t *testing.T, site func(id string) (*domain.Listing, error)) domain.ContributionReceipt {
@@ -60,10 +63,11 @@ func (e *spotEnv) tryIngest(t *testing.T, site func(id string) (*domain.Listing,
 	d := deps(f, &sleeper{})
 	d.Sources = sourcetest.Catalog{newFakeSource(jsonParser{}, jsonDetail{})}
 	m := newMemContrib()
-	c, err := usecase.NewContributions(m, m, d, usecase.ContributionLimits{})
+	c, err := usecase.NewContributions(m, m, d, e.limits)
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer func() { e.fetches = len(f.calls) }()
 	body, _ := json.Marshal(domain.SearchResultPage{Listings: e.page})
 	ev := []domain.Evidence{{URL: e.searchURL, Kind: domain.EvidenceListingPage, SHA256: domain.HashBody(body), Body: body}}
 	var submitted []domain.Listing
@@ -182,18 +186,51 @@ func TestContributionsSpotCheck(t *testing.T) {
 		if !errors.Is(err, domain.ErrContributionUnverified) {
 			t.Fatalf("err=%v, want ErrContributionUnverified", err)
 		}
+		// El sitio frenó al servidor: no insiste con esa ficha ni con las otras.
+		if e.fetches != 1 {
+			t.Errorf("pidió %d fichas, quería 1", e.fetches)
+		}
 	})
 
 	t.Run("alcanza con leer una ficha", func(t *testing.T) {
+		// Lo comparado antes de que el sitio frene al servidor vale.
+		read := 0
 		r := e.ingest(t, func(id string) (*domain.Listing, error) {
-			if id != "10000002" {
+			if read++; read > 1 {
 				return nil, &ports.ChallengeError{URL: id}
 			}
 			l := spotListing(id, real[id])
 			return &l, nil
 		})
-		if r.Status != domain.ContributionAccepted || r.SpotChecked != 1 {
-			t.Fatalf("receipt: %+v", r)
+		if r.Status != domain.ContributionAccepted || r.SpotChecked != 1 || e.fetches != 2 {
+			t.Fatalf("receipt: %+v fichas pedidas: %d", r, e.fetches)
+		}
+	})
+
+	t.Run("una ficha ilegible no corta la verificación", func(t *testing.T) {
+		read := 0
+		r := e.ingest(t, func(id string) (*domain.Listing, error) {
+			if read++; read == 1 {
+				return nil, &ports.StatusError{URL: id, StatusCode: 503}
+			}
+			l := spotListing(id, real[id])
+			return &l, nil
+		})
+		if r.Status != domain.ContributionAccepted || r.SpotChecked != 2 || e.fetches != 3 {
+			t.Fatalf("receipt: %+v fichas pedidas: %d", r, e.fetches)
+		}
+	})
+
+	t.Run("la verificación tiene un tope de tiempo", func(t *testing.T) {
+		e := spotEnv{searchURL: e.searchURL, page: e.page, limits: usecase.DefaultContributionLimits}
+		e.limits.SpotCheckBudget = 10 * time.Millisecond
+		r := e.ingest(t, func(id string) (*domain.Listing, error) {
+			time.Sleep(40 * time.Millisecond) // el sitio responde lento
+			l := spotListing(id, real[id])
+			return &l, nil
+		})
+		if r.Status != domain.ContributionAccepted || r.SpotChecked != 1 || e.fetches != 1 {
+			t.Fatalf("receipt: %+v fichas pedidas: %d", r, e.fetches)
 		}
 	})
 
