@@ -6,6 +6,23 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 (`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`); las notas de cada
 release en GitHub las arma goreleaser a partir de ellos.
 
+## [0.5.0] - 2026-12-29
+
+### Agregado
+
+- MercadoLibre: `--type quintas` (o `quinta`), el mismo tipo que
+  `quintas-vacacionales` en Zonaprop.
+
+### Arreglado
+
+- `portero crawl` y la web local: si la fuente redirige la búsqueda entera
+  (ubicación, tipo u operación que no conoce), la corrida falla con un error
+  claro en vez de darse por completa y dar de baja los avisos que ya tenía.
+- Servidor: la verificación de un aporte contra el sitio dura 45 segundos
+  como mucho, hace un solo intento por ficha y corta si el sitio frena al
+  servidor. Antes podía pasar varios minutos y el pedido de subida se
+  cortaba sin respuesta.
+
 ## [0.4.0] - 2026-12-29
 
 ### Cambiado
