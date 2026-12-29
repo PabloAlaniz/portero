@@ -64,8 +64,19 @@ LEFT JOIN recent ON recent.listing_id = l.id
 WHERE l.delisted_at IS NULL AND l.neighborhood <> ''
 	AND l.posting_type <> '` + domain.PostingDevelopment + `'
 GROUP BY l.city, l.neighborhood
-ORDER BY MAX(l.last_seen_at) DESC, COUNT(DISTINCT l.id) DESC
-LIMIT 500`
+ORDER BY MAX(l.last_seen_at) DESC, COUNT(DISTINCT l.id) DESC, l.city, l.neighborhood`
+
+// zoneDetailsSQL: por zona, cuántos avisos activos tienen la ficha vigente y
+// cuántos vencida, y la ficha más vieja. Mismo universo que freshnessZonesSQL.
+// La regla es la de domain.DetailPolicy.Level; $1 es su corte por antigüedad.
+const zoneDetailsSQL = `SELECT l.city, l.neighborhood,
+	COUNT(*) FILTER (WHERE l.detail_at >= $1 AND (l.modified_at IS NULL OR l.modified_at <= l.detail_at)),
+	COUNT(*) FILTER (WHERE l.detail_at < $1 OR l.modified_at > l.detail_at),
+	MIN(l.detail_at)
+FROM listings l
+WHERE l.delisted_at IS NULL AND l.neighborhood <> ''
+	AND l.posting_type <> '` + domain.PostingDevelopment + `'
+GROUP BY l.city, l.neighborhood`
 
 // Freshness implementa ports.FreshnessQuery.
 func (d *DB) Freshness(ctx context.Context, now time.Time) (domain.FreshnessReport, error) {
@@ -88,12 +99,47 @@ func (d *DB) Freshness(ctx context.Context, now time.Time) (domain.FreshnessRepo
 	if err := rows.Err(); err != nil {
 		return rep, err
 	}
+	if err := d.zoneDetails(ctx, rep.Zones, now); err != nil {
+		return rep, err
+	}
 	if err := d.pool.QueryRow(ctx, `SELECT COUNT(DISTINCT contributor_id), COUNT(*) FROM contributions
 		WHERE status = 'accepted' AND received_at > $1`, since).Scan(&rep.Contributors30d, &rep.Contributions30d); err != nil {
 		return rep, err
 	}
 	rep.Sitemaps, err = d.sitemaps(ctx, now)
 	return rep, err
+}
+
+// zoneDetails completa en zones los conteos de fichas de cada zona.
+func (d *DB) zoneDetails(ctx context.Context, zones []domain.ZoneFreshness, now time.Time) error {
+	type key struct{ city, neighborhood string }
+	idx := make(map[key]int, len(zones))
+	for i, z := range zones {
+		idx[key{z.City, z.Neighborhood}] = i
+	}
+	rows, err := d.pool.Query(ctx, zoneDetailsSQL, domain.DefaultDetailPolicy.StaleBefore(now).UTC())
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var k key
+		var fresh, stale int
+		var oldest *time.Time
+		if err := rows.Scan(&k.city, &k.neighborhood, &fresh, &stale, &oldest); err != nil {
+			return err
+		}
+		i, ok := idx[k]
+		if !ok {
+			continue
+		}
+		if oldest != nil {
+			u := oldest.UTC()
+			oldest = &u
+		}
+		zones[i].DetailFresh, zones[i].DetailStale, zones[i].OldestDetail = fresh, stale, oldest
+	}
+	return rows.Err()
 }
 
 // sitemaps arma lo publicado por día y la última pasada de cada fuente con

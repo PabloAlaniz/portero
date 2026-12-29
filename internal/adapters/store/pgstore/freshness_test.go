@@ -2,6 +2,7 @@ package pgstore
 
 import (
 	"context"
+	"strconv"
 	"testing"
 	"time"
 
@@ -99,5 +100,67 @@ func TestFreshnessZones(t *testing.T) {
 	}
 	if rep.Zones[0].Neighborhood != "Retiro" {
 		t.Errorf("la zona más reciente va primero: %+v", rep.Zones)
+	}
+}
+
+// Los conteos de fichas por zona aplican la misma regla que
+// domain.DetailPolicy.Level: cada caso se clasifica con las dos.
+func TestFreshnessDetailLevels(t *testing.T) {
+	ctx := context.Background()
+	d, _ := openTest(t)
+	now := time.Date(2026, 11, 6, 12, 0, 0, 0, time.UTC)
+	ago := func(days int) *time.Time {
+		at := now.Add(-time.Duration(days) * 24 * time.Hour)
+		return &at
+	}
+	cases := []struct{ detailAt, modifiedAt *time.Time }{
+		{nil, nil},        // solo listado
+		{nil, ago(1)},     // solo listado, modificado
+		{ago(1), nil},     // ficha vigente
+		{ago(1), ago(5)},  // vigente: se modificó antes de leerla
+		{ago(1), ago(1)},  // vigente: modificada en el mismo instante
+		{ago(5), ago(1)},  // vencida: se modificó después
+		{ago(29), nil},    // vigente por poco
+		{ago(31), nil},    // vencida por antigüedad
+		{ago(31), ago(1)}, // vencida por las dos
+		{ago(40), ago(50)},
+	}
+	want := map[domain.DetailLevel]int{}
+	var oldest *time.Time
+	for i, c := range cases {
+		l := withID(listing(1_000_000, 0, now.Add(-time.Hour)), strconv.Itoa(i+1))
+		l.Location = domain.Location{Neighborhood: "Retiro", City: "Capital Federal"}
+		if err := d.Exporter("").Write(ctx, l); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := d.Pool().Exec(ctx, `UPDATE listings SET detail_at = $2, modified_at = $3 WHERE id = $1`,
+			"zonaprop/"+strconv.Itoa(i+1), c.detailAt, c.modifiedAt); err != nil {
+			t.Fatal(err)
+		}
+		want[domain.DefaultDetailPolicy.Level(c.detailAt, c.modifiedAt, now)]++
+		if c.detailAt != nil && (oldest == nil || c.detailAt.Before(*oldest)) {
+			oldest = c.detailAt
+		}
+	}
+	rep, err := d.Freshness(ctx, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Zones) != 1 {
+		t.Fatalf("zonas: %+v", rep.Zones)
+	}
+	z := rep.Zones[0]
+	if z.Active != len(cases) || z.DetailFresh != want[domain.DetailFresh] || z.DetailStale != want[domain.DetailStale] {
+		t.Errorf("activos=%d vigentes=%d vencidas=%d, se esperaba %d, %d y %d",
+			z.Active, z.DetailFresh, z.DetailStale, len(cases), want[domain.DetailFresh], want[domain.DetailStale])
+	}
+	if want[domain.DetailFresh] == 0 || want[domain.DetailStale] == 0 || want[domain.DetailCard] == 0 {
+		t.Fatalf("los casos no cubren los tres niveles: %v", want)
+	}
+	if z.OldestDetail == nil || !z.OldestDetail.Equal(*oldest) {
+		t.Errorf("ficha más vieja = %v, se esperaba %v", z.OldestDetail, oldest)
+	}
+	if z.DetailPending() != len(cases)-want[domain.DetailFresh] {
+		t.Errorf("pendientes = %d", z.DetailPending())
 	}
 }
