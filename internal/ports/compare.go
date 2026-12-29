@@ -44,7 +44,8 @@ type ComparisonRepo interface {
 // vez: ClaimDetail nunca entrega la misma ficha dos veces.
 type DetailQueue interface {
 	// EnqueueDetails pide leer las fichas. Una que ya está en cola solo sube
-	// de prioridad; una leída después de freshAfter no se vuelve a pedir.
+	// de prioridad; una leída después de freshAfter, o que falló después de
+	// esa fecha, no se vuelve a pedir.
 	EnqueueDetails(ctx context.Context, ids []string, priority int, freshAfter, now time.Time) (int, error)
 	// ClaimDetail toma la próxima ficha (ok=false si no hay).
 	ClaimDetail(ctx context.Context, worker string, now time.Time) (listingID string, ok bool, err error)

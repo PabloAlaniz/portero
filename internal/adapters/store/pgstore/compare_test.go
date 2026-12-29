@@ -272,10 +272,9 @@ func TestDetailQueue(t *testing.T) {
 	at := time.Date(2026, 11, 1, 10, 0, 0, 0, time.UTC)
 	seedZone(t, d, at)
 	fresh := at.Add(-20 * time.Hour)
-	// 20000002 tiene vistas recientes: no se pide. 20000009 está de baja.
-	views, days := 10, 1
+	// 20000002 tiene la ficha recién leída: no se pide. 20000009 está de baja.
 	l := seed{id: "20000002", geo: north(1900), rooms: 3, area: 70, price: 160_000}.listing(at)
-	l.Views, l.DaysOnline = &views, &days
+	l.DetailLoaded = true
 	if err := d.Exporter(domain.OperationSale).Write(ctx, l); err != nil {
 		t.Fatal(err)
 	}
@@ -338,6 +337,21 @@ func TestDetailQueue(t *testing.T) {
 	// Una hecha se puede volver a pedir.
 	if n, _ := d.EnqueueDetails(ctx, []string{"zonaprop/20000003"}, 0, fresh, retry); n != 1 {
 		t.Errorf("re-pedida = %d", n)
+	}
+	// Una que falló (el aviso ya no existe) espera antes de pedirse otra vez.
+	if _, ok, _ := d.ClaimDetail(ctx, "w", retry); !ok {
+		t.Fatal("no se tomó la ficha re-pedida")
+	}
+	if err := d.FinishDetail(ctx, "zonaprop/20000003", "HTTP 404", nil, retry); err != nil {
+		t.Fatal(err)
+	}
+	later := retry.Add(time.Hour)
+	if n, _ := d.EnqueueDetails(ctx, []string{"zonaprop/20000003"}, 10, later.Add(-20*time.Hour), later); n != 0 {
+		t.Errorf("una ficha que acaba de fallar se pidió de nuevo: %d", n)
+	}
+	next := retry.Add(21 * time.Hour)
+	if n, _ := d.EnqueueDetails(ctx, []string{"zonaprop/20000003"}, 0, next.Add(-20*time.Hour), next); n != 1 {
+		t.Errorf("pasada la espera se tiene que poder pedir: %d", n)
 	}
 }
 

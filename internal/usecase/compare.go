@@ -373,13 +373,13 @@ func (c *Compare) Preview(ctx context.Context, req CompareRequest, opts PreviewO
 	return v, res, c.fill(ctx, &v)
 }
 
-// fetchMembers lee las fichas de los competidores activos sin vistas
-// recientes. Corta ante el anti-bot.
+// fetchMembers lee las fichas de los competidores activos que no se leyeron
+// hace poco. Corta ante el anti-bot.
 func (c *Compare) fetchMembers(ctx context.Context, members []domain.Comparable, progress func(int, int, string, error)) error {
 	fresh := c.d.Clock.Now().Add(-detailFresh)
 	var todo []domain.ListingRow
 	for _, m := range members {
-		if m.Row.DelistedAt == nil && (m.Row.ViewsAt == nil || m.Row.ViewsAt.Before(fresh)) {
+		if m.Row.DelistedAt == nil && (m.Row.DetailAt == nil || m.Row.DetailAt.Before(fresh)) {
 			todo = append(todo, m.Row)
 		}
 	}

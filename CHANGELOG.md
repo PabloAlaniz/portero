@@ -17,6 +17,9 @@ release en GitHub las arma goreleaser a partir de ellos.
 
 ### Arreglado
 
+- Servidor: la ficha de un aviso seguido de una fuente que no informa vistas
+  se volvía a pedir cada hora; ahora, una vez por día. Una ficha que falla
+  (por ejemplo, un aviso que ya no existe) espera antes de pedirse de nuevo.
 - Servidor: volver a ver un aviso en un listado ya no borra la descripción
   ni los demás datos que había dado su ficha.
 

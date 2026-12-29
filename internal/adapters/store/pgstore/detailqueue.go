@@ -13,21 +13,23 @@ import (
 var _ ports.DetailQueue = (*DB)(nil)
 
 // EnqueueDetails implementa ports.DetailQueue. No pide de nuevo las fichas
-// con vistas medidas después de freshAfter, ni las que ya están en curso.
+// leídas después de freshAfter, las que fallaron después de esa fecha, ni
+// las que ya están en curso.
 func (d *DB) EnqueueDetails(ctx context.Context, ids []string, priority int, freshAfter, now time.Time) (int, error) {
 	if len(ids) == 0 {
 		return 0, nil
 	}
 	tag, err := d.pool.Exec(ctx, `INSERT INTO detail_requests AS r (listing_id, status, priority, requested_at, not_before)
 		SELECT l.id, 'queued', $2, $4, $4 FROM listings l
-		WHERE l.id = ANY($1) AND l.delisted_at IS NULL AND (l.views_at IS NULL OR l.views_at < $3)
+		WHERE l.id = ANY($1) AND l.delisted_at IS NULL AND (l.detail_at IS NULL OR l.detail_at < $3)
 		ON CONFLICT (listing_id) DO UPDATE SET
 			status = CASE WHEN r.status = 'running' THEN r.status ELSE 'queued' END,
 			priority = GREATEST(r.priority, excluded.priority),
 			requested_at = CASE WHEN r.status IN ('done', 'failed') THEN excluded.requested_at ELSE r.requested_at END,
 			not_before = CASE WHEN r.status IN ('done', 'failed') THEN excluded.not_before ELSE r.not_before END,
 			attempts = CASE WHEN r.status IN ('done', 'failed') THEN 0 ELSE r.attempts END,
-			error = CASE WHEN r.status IN ('done', 'failed') THEN '' ELSE r.error END`,
+			error = CASE WHEN r.status IN ('done', 'failed') THEN '' ELSE r.error END
+		WHERE NOT (r.status = 'failed' AND r.finished_at >= $3)`,
 		ids, priority, freshAfter.UTC(), now.UTC())
 	if err != nil {
 		return 0, err
