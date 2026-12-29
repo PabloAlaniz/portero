@@ -64,7 +64,9 @@ servidor no responde, la búsqueda sigue igual sin aportar.
   aporte se pierde; la clave sigue sirviendo). Una ficha que no se puede
   leer (anti-bot, red) no cuenta para ningún lado, pero si no se pudo leer
   ninguna el aporte no se acepta: el servidor responde `503` y tu compu lo
-  reintenta más tarde. La URL de cada aviso tiene que ser exactamente la de
+  reintenta más tarde. La verificación hace un solo intento por ficha y
+  dura 45 segundos como mucho; si el sitio frena al servidor, corta ahí y
+  vale lo que haya comparado. La URL de cada aviso tiene que ser exactamente la de
   su ficha en el sitio, sin parámetros: es la única página que el servidor
   baja por un aporte. `serve --contribution-spot-checks` cambia cuántos
   avisos se verifican (`0` apaga esta verificación y el servidor no le pide
