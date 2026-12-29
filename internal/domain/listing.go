@@ -195,6 +195,57 @@ func (l Listing) MergeDetail(d Listing) Listing {
 	return l
 }
 
+// KeepDetail devuelve la tarjeta l (un aviso recién leído del listado)
+// completada con lo que prev, el mismo aviso ya guardado con su ficha, sabe
+// y la tarjeta no trae. Lo que informa la tarjeta manda: es más nuevo. Así
+// volver a ver un aviso en un listado no borra lo que dio su ficha.
+func (l Listing) KeepDetail(prev Listing) Listing {
+	if !prev.DetailLoaded || l.DetailLoaded {
+		return l
+	}
+	keep := func(cur, old string) string {
+		if cur != "" {
+			return cur
+		}
+		return old
+	}
+	l.Summary = keep(l.Summary, prev.Summary)
+	l.Description = keep(l.Description, prev.Description)
+	l.Features = mergeFeatures(prev.Features, l.Features)
+	l.Location.Address = keep(l.Location.Address, prev.Location.Address)
+	l.Location.Zone = keep(l.Location.Zone, prev.Location.Zone)
+	l.Location.Neighborhood = keep(l.Location.Neighborhood, prev.Location.Neighborhood)
+	l.Location.City = keep(l.Location.City, prev.Location.City)
+	l.Location.Province = keep(l.Location.Province, prev.Location.Province)
+	if l.Geo == nil || !l.Geo.Valid() {
+		l.Geo = prev.Geo
+	}
+	if len(prev.Photos) > len(l.Photos) {
+		l.Photos = prev.Photos
+	}
+	l.Publisher.ID = keep(l.Publisher.ID, prev.Publisher.ID)
+	l.Publisher.Name = keep(l.Publisher.Name, prev.Publisher.Name)
+	l.Publisher.URL = keep(l.Publisher.URL, prev.Publisher.URL)
+	l.Publisher.LogoURL = keep(l.Publisher.LogoURL, prev.Publisher.LogoURL)
+	if len(l.Amenities) == 0 {
+		l.Amenities = prev.Amenities
+	}
+	if l.ModifiedAt == nil {
+		l.ModifiedAt = prev.ModifiedAt
+	}
+	if l.PublishedAt == nil {
+		l.PublishedAt = prev.PublishedAt
+	}
+	if l.DaysOnline == nil {
+		l.DaysOnline = prev.DaysOnline
+	}
+	if l.Views == nil {
+		l.Views = prev.Views
+	}
+	l.DetailLoaded = true
+	return l
+}
+
 func mergeFeatures(a, b Features) Features {
 	if b.TotalAreaM2 != nil {
 		a.TotalAreaM2 = b.TotalAreaM2
