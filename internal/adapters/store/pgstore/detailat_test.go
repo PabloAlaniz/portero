@@ -101,10 +101,11 @@ func TestDetailAtBackfill(t *testing.T) {
 		INSERT INTO listings (id, source, source_id, data, first_seen_at, last_seen_at, detail_loaded)
 			SELECT 'zonaprop/4', source, '4', data || '{"id":"4","detail_loaded":false}', first_seen_at, last_seen_at, true
 			FROM listings WHERE id = 'zonaprop/3';
-		DELETE FROM schema_migrations WHERE version = 3`); err != nil {
+		DROP TABLE fx_rates; -- la crea la 0004, que se vuelve a aplicar
+		DELETE FROM schema_migrations WHERE version >= 3`); err != nil {
 		t.Fatal(err)
 	}
-	if n, err := d.Migrate(ctx); err != nil || n != 1 {
+	if n, err := d.Migrate(ctx); err != nil || n != KnownMigrations()-2 {
 		t.Fatalf("migración: n=%d err=%v", n, err)
 	}
 	want := map[string]*time.Time{"1": &t0, "2": ptr(t0.Add(time.Hour)), "3": nil, "4": nil}

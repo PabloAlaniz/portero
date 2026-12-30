@@ -146,14 +146,16 @@ const (
 		GREATEST(EXTRACT(EPOCH FROM l.views_at - l.prev_views_at) / 86400, 1))`
 )
 
+// orderBy arma el orden. Precio y precio/m² se comparan en pesos (dólares al
+// oficial): si no, USD 4.400 quedaría antes que ARS 600.000.
 func orderBy(s domain.ListingSort) string {
 	switch s {
 	case domain.SortListingPriceDesc:
-		return priceExpr + " DESC NULLS LAST, l.id"
+		return priceARSExpr + " DESC NULLS LAST, l.id"
 	case domain.SortListingM2Asc:
-		return priceExpr + " / NULLIF(" + areaExpr + ", 0) ASC NULLS LAST, l.id"
+		return priceARSExpr + " / NULLIF(" + areaExpr + ", 0) ASC NULLS LAST, l.id"
 	case domain.SortListingM2Desc:
-		return priceExpr + " / NULLIF(" + areaExpr + ", 0) DESC NULLS LAST, l.id"
+		return priceARSExpr + " / NULLIF(" + areaExpr + ", 0) DESC NULLS LAST, l.id"
 	case domain.SortListingNewest:
 		return "l.first_seen_at DESC, l.id"
 	case domain.SortListingPriceDrops:
@@ -165,7 +167,7 @@ func orderBy(s domain.ListingSort) string {
 	case domain.SortListingViewsGain:
 		return viewsGainExpr + " DESC NULLS LAST, l.id"
 	}
-	return priceExpr + " ASC NULLS LAST, l.id"
+	return priceARSExpr + " ASC NULLS LAST, l.id"
 }
 
 // FindListings implementa ports.ListingQuery.

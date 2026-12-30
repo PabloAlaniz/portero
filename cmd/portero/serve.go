@@ -13,6 +13,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/pabloalaniz/portero/internal/adapters/fxrate"
 	"github.com/pabloalaniz/portero/internal/adapters/passwords"
 	"github.com/pabloalaniz/portero/internal/adapters/store/pgstore"
 	"github.com/pabloalaniz/portero/internal/adapters/store/querycache"
@@ -27,6 +28,9 @@ import (
 // tagManagerEnv: contenedor de Google Tag Manager de la web (opcional).
 const tagManagerEnv = "PORTERO_TAG_MANAGER_ID"
 
+// bcraURLEnv cambia la URL de las cotizaciones (para probar contra un sitio local).
+const bcraURLEnv = "PORTERO_BCRA_URL"
+
 type serveFlags struct {
 	db                     string
 	addr                   string
@@ -36,6 +40,7 @@ type serveFlags struct {
 	contributions          bool
 	spotChecks             int
 	sitemapEvery           time.Duration
+	officialRate           bool
 	backupDir              string
 	backupMaxAge           time.Duration
 	pageCheckEvery         time.Duration
@@ -78,6 +83,8 @@ Cada worker tiene su propio fetcher; con más de uno conviene usar proxies.`,
 	fl.IntVar(&f.spotChecks, "contribution-spot-checks", usecase.DefaultContributionLimits.SpotChecks,
 		"avisos de cada aporte, elegidos al azar, que se verifican bajando su ficha del sitio real (0 = no verificar)")
 	fl.DurationVar(&f.sitemapEvery, "sitemap-every", 12*time.Hour, "leer el sitemap de avisos de la fuente cada tanto (~3 pedidos; 0 = nunca)")
+	fl.BoolVar(&f.officialRate, "dolar-oficial", true,
+		"consultar el dólar oficial al BCRA una vez por día, para ordenar juntos los precios en pesos y en dólares")
 	fl.BoolVar(&f.trustProxy, "trust-proxy", false, "tomar la IP del cliente de X-Forwarded-For (detrás de un reverse proxy)")
 	fl.StringVar(&f.tagManager, "tag-manager", os.Getenv(tagManagerEnv),
 		"contenedor de Google Tag Manager (GTM-XXXXXXX) para medir visitas de la web (default: "+tagManagerEnv+"; vacío = sin medición)")
@@ -204,6 +211,8 @@ func runServe(parent context.Context, g *globalFlags, f serveFlags) error {
 	}
 	wg.Add(1)
 	go func() { defer wg.Done(); _ = sched.Run(ctx) }()
+	wg.Add(1)
+	go func() { defer wg.Done(); runOfficialRate(ctx, sysDeps, db, f.officialRate) }()
 	for _, sw := range sitemapWatches {
 		wg.Add(1)
 		go func() { defer wg.Done(); _ = sw.Run(ctx, f.sitemapEvery) }()
@@ -229,6 +238,13 @@ func runServe(parent context.Context, g *globalFlags, f serveFlags) error {
 	stop()
 	wg.Wait()
 	return runErr
+}
+
+// runOfficialRate mantiene al día el dólar oficial (enabled=false: no consulta).
+func runOfficialRate(ctx context.Context, d usecase.Deps, repo ports.ExchangeRateRepo, enabled bool) {
+	if enabled {
+		_ = usecase.NewExchangeRates(d, fxrate.NewBCRA(os.Getenv(bcraURLEnv)), repo).Run(ctx)
+	}
 }
 
 // newWebServer arma la interfaz web sobre la base.
@@ -266,7 +282,7 @@ func newWebServer(ctx context.Context, g *globalFlags, db *pgstore.DB, logger *s
 		Auth:    auth, Searches: usecase.NewSavedSearches(db, clock), Favorites: favorites,
 		Compare:  usecase.NewCompare(fetch.Deps, db),
 		Listings: querycache.New(db, 0, clock.Now), Coverage: db, Jobs: db, Health: db.Ping, Clock: clock, Logger: logger,
-		TrustProxy: f.trustProxy, SignupClosed: !f.signup, Contributions: contrib, Freshness: querycache.NewFreshness(db, 0, clock.Now),
+		TrustProxy: f.trustProxy, SignupClosed: !f.signup, Contributions: contrib, Freshness: querycache.NewFreshness(db, 0, clock.Now), Rates: db,
 		TagManagerID: strings.TrimSpace(f.tagManager),
 	})
 	if err != nil {

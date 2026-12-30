@@ -199,7 +199,7 @@
 
 {{define "table"}}{{$d := .Data}}{{$q := $d.Query}}
 <div class="table-head">
-  <p class="muted">{{int $d.Total}} avisos · página {{$d.Page}} de {{$d.Pages}}</p>
+  <p class="muted">{{int $d.Total}} avisos · página {{$d.Page}} de {{$d.Pages}}{{with $d.Rate}}<br><span class="small">Orden con el dólar oficial a ARS {{.Label}} ({{.Source}}, {{.Day.Format "02/01/2006"}})</span>{{end}}</p>
   <label class="sort">Orden
     <select name="orden" hx-get="{{$d.Base}}?{{query (set $q "tab" "avisos")}}" hx-target="#results" hx-swap="outerHTML" hx-push-url="true">
       {{range $o := (list "nuevos" "bajas-precio" "precio" "-precio" "m2" "-m2" "vistas" "vistas-dia" "vistas-suba")}}

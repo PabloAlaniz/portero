@@ -75,8 +75,11 @@ type resultsData struct {
 	Stats   []domain.FilterStats
 	Days    int
 	Changes domain.Changes
-	Facets  domain.Facets
-	Error   string
+	// Rate es el dólar oficial usado para ordenar por precio (nil = el orden
+	// no compara precios o no hay cotización).
+	Rate   *domain.ExchangeRate
+	Facets domain.Facets
+	Error  string
 	// Evolución semanal (moneda principal del filtro) y sus gráficos.
 	Series domain.Series
 	Weeks  int
@@ -129,6 +132,12 @@ func (s *Server) loadResults(r *http.Request, f domain.ListingFilter, base strin
 		d.Rows, d.Total, err = s.d.Listings.FindListings(r.Context(), f,
 			domain.ListingPage{Sort: d.Sort, Offset: (d.Page - 1) * pageSize, Limit: pageSize})
 		d.Pages = max(1, (d.Total+pageSize-1)/pageSize)
+		if err == nil && s.d.Rates != nil && d.Sort.ComparesPrices() {
+			rate, ok, rerr := s.d.Rates.ExchangeRate(r.Context())
+			if err = rerr; ok {
+				d.Rate = &rate
+			}
+		}
 	}
 	if err != nil {
 		return d, err

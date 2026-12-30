@@ -47,7 +47,7 @@ func newEnv(t *testing.T, opts ...func(*web.Deps)) *env {
 	deps := web.Deps{
 		Auth: auth, Searches: usecase.NewSavedSearches(db, timing.System{}),
 		Favorites: usecase.NewFavorites(db, timing.System{}),
-		Listings:  db, Coverage: db, Jobs: db, Health: db.Ping, Clock: timing.System{},
+		Listings:  db, Rates: db, Coverage: db, Jobs: db, Health: db.Ping, Clock: timing.System{},
 	}
 	for _, o := range opts {
 		o(&deps)
