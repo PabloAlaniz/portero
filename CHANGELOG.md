@@ -6,6 +6,25 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 (`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`); las notas de cada
 release en GitHub las arma goreleaser a partir de ellos.
 
+## [Sin publicar]
+
+### Agregado
+
+- Servidor: consulta el dólar oficial al BCRA una vez por día y lo guarda
+  (`--dolar-oficial=false` para no hacerlo).
+
+### Cambiado
+
+- Web: el rango de precio también trae los avisos publicados en la otra moneda,
+  convertidos al dólar oficial. «Hasta ARS 1.000.000» incluye los que piden
+  menos que eso en dólares. Vale también para las búsquedas guardadas y el CSV.
+
+### Arreglado
+
+- Web: ordenar por precio o por precio/m² mezclaba monedas y dejaba todos los
+  avisos en dólares antes que los de pesos (o al revés). Ahora se comparan
+  convertidos al dólar oficial, y la página dice con qué cotización.
+
 ## [0.6.0] - 2026-12-29
 
 ### Agregado

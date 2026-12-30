@@ -45,6 +45,9 @@ type Deps struct {
 	// Compare compara un aviso con su zona (nil = sección desactivada).
 	Compare  *usecase.Compare
 	Listings ports.ListingQuery
+	// Rates da el dólar oficial con el que se ordena y filtra por precio (nil = no se
+	// informa en la página).
+	Rates    ports.ExchangeRateRepo
 	Coverage ports.CoverageRepo
 	Jobs     ports.JobQueue
 	// Health verifica la base (/healthz).

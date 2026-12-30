@@ -117,6 +117,13 @@ portero serve --addr 127.0.0.1:8080 --workers 1
   activos, mediana de precio y de precio/m² (p25–p75), la tabla paginada y
   ordenable, y pestañas de nuevos, bajas y cambios de precio (7/30/90 días),
   con descarga CSV.
+- **Pesos y dólares juntos**: para ordenar por precio o precio/m² y para el
+  rango de precio, los montos se convierten con el dólar oficial del BCRA. Se consulta una vez
+  por día (1 pedido) y se guarda en `fx_rates`; si el BCRA no responde se
+  reintenta cada hora y mientras tanto vale la última. Sin ninguna guardada
+  se usa un valor fijo de referencia. Cada aviso muestra su precio
+  publicado; las medianas siguen por moneda, y la evolución semanal cuenta
+  solo los avisos en la moneda del rango. `serve --dolar-oficial=false` apaga la consulta.
 - **Ficha de aviso**: datos, fotos, historial de precio y expensas.
 - **Comparar con la zona** (`/comparar`): pegás la URL de un aviso y se lee
   su ficha al momento; los competidores son los avisos guardados en un radio
