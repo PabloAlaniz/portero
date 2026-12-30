@@ -13,6 +13,12 @@ release en GitHub las arma goreleaser a partir de ellos.
 - Servidor: consulta el dólar oficial al BCRA una vez por día y lo guarda
   (`--dolar-oficial=false` para no hacerlo).
 
+### Cambiado
+
+- Web: el rango de precio también trae los avisos publicados en la otra moneda,
+  convertidos al dólar oficial. «Hasta ARS 1.000.000» incluye los que piden
+  menos que eso en dólares. Vale también para las búsquedas guardadas y el CSV.
+
 ### Arreglado
 
 - Web: ordenar por precio o por precio/m² mezclaba monedas y dejaba todos los

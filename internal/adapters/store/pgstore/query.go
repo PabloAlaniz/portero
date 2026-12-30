@@ -84,13 +84,7 @@ func filterWhere(f domain.ListingFilter, a *sqlArgs) string {
 	rng("l.rooms", f.Rooms)
 	rng("l.bedrooms", f.Bedrooms)
 	if f.PriceMin > 0 || f.PriceMax > 0 {
-		c = append(c, "l.currency = "+a.add(string(f.Currency)))
-		if f.PriceMin > 0 {
-			c = append(c, "l.price >= "+a.add(f.PriceMin))
-		}
-		if f.PriceMax > 0 {
-			c = append(c, "l.price <= "+a.add(f.PriceMax))
-		}
+		c = append(c, priceRange(f, a))
 	}
 	if f.AreaMin > 0 {
 		c = append(c, areaExpr+" >= "+a.add(f.AreaMin))
@@ -105,6 +99,27 @@ func filterWhere(f domain.ListingFilter, a *sqlArgs) string {
 		c = append(c, "l.amenity_tags && "+a.add(f.AmenitiesAny)+"::text[]")
 	}
 	return strings.Join(c, " AND ")
+}
+
+// priceRange es la condición del rango de precio: los avisos en la moneda del
+// filtro por su precio publicado, y los de la otra convertidos al oficial (sin
+// los simbólicos: un "USD 1" no es un aviso de mil pesos).
+func priceRange(f domain.ListingFilter, a *sqlArgs) string {
+	converted := "(" + priceExpr + " * " + usdRateExpr + ")" // a pesos
+	if f.Currency == domain.CurrencyUSD {
+		converted = "(" + priceExpr + " / " + usdRateExpr + ")"
+	}
+	cur := a.add(string(f.Currency))
+	same, other := "l.currency = "+cur, "l.currency <> "+cur
+	if f.PriceMin > 0 {
+		v := a.add(f.PriceMin)
+		same, other = same+" AND l.price >= "+v, other+" AND "+converted+" >= "+v
+	}
+	if f.PriceMax > 0 {
+		v := a.add(f.PriceMax)
+		same, other = same+" AND l.price <= "+v, other+" AND "+converted+" <= "+v
+	}
+	return "((" + same + ") OR (" + other + "))"
 }
 
 // firstPriceJoin trae el primer precio observado en la moneda actual.

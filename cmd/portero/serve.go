@@ -84,7 +84,7 @@ Cada worker tiene su propio fetcher; con más de uno conviene usar proxies.`,
 		"avisos de cada aporte, elegidos al azar, que se verifican bajando su ficha del sitio real (0 = no verificar)")
 	fl.DurationVar(&f.sitemapEvery, "sitemap-every", 12*time.Hour, "leer el sitemap de avisos de la fuente cada tanto (~3 pedidos; 0 = nunca)")
 	fl.BoolVar(&f.officialRate, "dolar-oficial", true,
-		"consultar el dólar oficial al BCRA una vez por día, para ordenar juntos los precios en pesos y en dólares")
+		"consultar el dólar oficial al BCRA una vez por día, para ordenar y filtrar juntos los precios en pesos y en dólares")
 	fl.BoolVar(&f.trustProxy, "trust-proxy", false, "tomar la IP del cliente de X-Forwarded-For (detrás de un reverse proxy)")
 	fl.StringVar(&f.tagManager, "tag-manager", os.Getenv(tagManagerEnv),
 		"contenedor de Google Tag Manager (GTM-XXXXXXX) para medir visitas de la web (default: "+tagManagerEnv+"; vacío = sin medición)")

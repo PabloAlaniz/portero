@@ -23,7 +23,8 @@ type ListingFilter struct {
 	Cities        []string    `json:"cities,omitempty"`   // vacío = cualquiera ("Centro" existe en varias)
 	Rooms         *RoomsRange `json:"rooms,omitempty"`    // ambientes
 	Bedrooms      *RoomsRange `json:"bedrooms,omitempty"` // dormitorios
-	// Rango de precio en Currency (los avisos en otra moneda no entran).
+	// Rango de precio en Currency (los avisos en la otra moneda se comparan
+	// convertidos al dólar oficial).
 	Currency Currency `json:"currency,omitempty"`
 	PriceMin float64  `json:"price_min,omitempty"`
 	PriceMax float64  `json:"price_max,omitempty"`

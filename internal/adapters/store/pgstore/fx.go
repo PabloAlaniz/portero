@@ -13,12 +13,15 @@ import (
 
 var _ ports.ExchangeRateRepo = (*DB)(nil)
 
+// usdRateExpr son los pesos por dólar de la última cotización guardada o, si no
+// hay ninguna, los de referencia. No depende de la fila: Postgres la resuelve
+// una vez por consulta.
+var usdRateExpr = fmt.Sprintf(`COALESCE((SELECT ars_per_usd FROM fx_rates ORDER BY day DESC LIMIT 1), %v)`,
+	domain.DefaultFXRate)
+
 // priceARSExpr es el precio del aviso en pesos, para comparar avisos en
-// distinta moneda. La subconsulta no depende de la fila: Postgres la resuelve
-// una vez por consulta. Sin cotizaciones guardadas usa la de referencia.
-var priceARSExpr = fmt.Sprintf(`(%s * CASE l.currency WHEN 'USD' THEN
-	COALESCE((SELECT ars_per_usd FROM fx_rates ORDER BY day DESC LIMIT 1), %v) ELSE 1 END)`,
-	priceExpr, domain.DefaultFXRate)
+// distinta moneda.
+var priceARSExpr = `(` + priceExpr + ` * CASE l.currency WHEN 'USD' THEN ` + usdRateExpr + ` ELSE 1 END)`
 
 // SaveExchangeRate implementa ports.ExchangeRateRepo.
 func (d *DB) SaveExchangeRate(ctx context.Context, r domain.ExchangeRate) error {

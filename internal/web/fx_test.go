@@ -29,7 +29,7 @@ func TestExploreShowsExchangeRate(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	for path, want := range map[string]bool{"/explore?orden=precio": true, "/explore?orden=-m2": true, "/explore": false} {
+	for path, want := range map[string]bool{"/explore?orden=precio": true, "/explore?orden=-m2": true, "/explore?pmax=200000": true, "/explore": false} {
 		if got := strings.Contains(get(path), note); got != want {
 			t.Errorf("%s: nota=%v, want %v", path, got, want)
 		}
