@@ -11,6 +11,7 @@ import (
 	"github.com/pabloalaniz/portero/internal/config"
 	"github.com/pabloalaniz/portero/internal/domain"
 	"github.com/pabloalaniz/portero/internal/ports"
+	"github.com/pabloalaniz/portero/internal/sources/argenprop"
 	"github.com/pabloalaniz/portero/internal/sources/mercadolibre"
 	"github.com/pabloalaniz/portero/internal/sources/mirandabosch"
 	"github.com/pabloalaniz/portero/internal/sources/zonaprop"
@@ -47,6 +48,7 @@ func init() {
 	RegisterSource(zonaprop.ID, func(base string) (ports.Source, error) { return zonaprop.New(base) })
 	RegisterSource(mercadolibre.ID, func(base string) (ports.Source, error) { return mercadolibre.New(base) })
 	RegisterSource(mirandabosch.ID, func(base string) (ports.Source, error) { return mirandabosch.New(base) })
+	RegisterSource(argenprop.ID, func(base string) (ports.Source, error) { return argenprop.New(base) })
 }
 
 // SourceIDs devuelve los ids registrados, ordenados.
