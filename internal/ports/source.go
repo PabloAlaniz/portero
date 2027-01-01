@@ -86,6 +86,10 @@ type SourcePolicy struct {
 	// SplitCurrency es la moneda en la que se parte por precio; vacía = la
 	// habitual de la operación (domain.Operation.DefaultCurrency).
 	SplitCurrency domain.Currency
+	// StableSort es el orden con el que recorrer una búsqueda entera si el
+	// pedido puede repetir y saltear avisos entre páginas (p. ej. por precio,
+	// cuando el sitio no desempata); vacío = el pedido.
+	StableSort domain.SortOrder
 	// NotFoundIsEmpty indica que el sitio contesta 404 a una búsqueda sin
 	// resultados. Solo se usa para los rangos de precio en que se partió una
 	// búsqueda que sí los tenía.

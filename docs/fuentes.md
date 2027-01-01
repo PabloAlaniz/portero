@@ -91,12 +91,15 @@ Capital Federal y GBA Norte.
   se traducen solos). Con un nombre que no conoce, el sitio redirige a una
   búsqueda más amplia y portero la descarta.
 - **Filtros**: tipo (departamentos, casas, ph, terrenos, oficinas, locales,
-  quintas), operación, ambientes y dormitorios (de 1 a 4 exactos, o `5+`),
+  quintas, cocheras, galpones, campos, hoteles, negocios-especiales),
+  operación, ambientes y dormitorios (de 1 a 4 exactos, o `5+`),
   `--cocheras 1` y precio con `--currency USD`, que también trae los avisos en
   pesos, convertidos por el sitio. Los demás, con `--url`.
 - **Búsquedas sin resultados**: el sitio contesta 404 y portero lo informa como
   error `HTTP 404`.
 - **Precio**: un aviso con «Consultar precio» queda sin precio.
+- **Orden**: ordenado por precio, los avisos que empatan cambian de página y
+  algunos no aparecen. `crawl` recorre por fecha de publicación, salvo que le pongas un tope de páginas o de avisos.
 - **Páginas incompletas**: a veces el sitio sirve menos de 20 avisos en una
   página, así que se leen algunos menos que el total que anuncia.
 
@@ -197,7 +200,8 @@ Algunas reglas:
   precio y convierte entre monedas; si no, las búsquedas largas se truncan)
   y `MinWatchInterval`. Si el sitio lo necesita, también `Fetcher` (el método
   de descarga, p. ej. `browser`), `SplitCurrency` (la moneda en que se parte),
-  `NotFoundIsEmpty` (contesta 404 a una búsqueda sin resultados) y `Private`
+  `StableSort` (el orden que no
+  saltea avisos al paginar), `NotFoundIsEmpty` (contesta 404 a una búsqueda sin resultados) y `Private`
   (sus avisos no se aportan a la web compartida).
 - **Informá el total.** `ParseListingPage` tiene que llenar
   `Paging.TotalPages` (0 solo si no hay resultados): con eso se sabe si una

@@ -22,6 +22,11 @@ var propertyTypes = map[string]propertyType{
 	"oficinas-comerciales": {"oficinas", "oficina", "Oficinas comerciales"},
 	"locales-comerciales":  {"locales", "local", "Locales Comerciales"},
 	"quintas-vacacionales": {"quintas", "quinta", "Quintas Vacacionales"},
+	"cocheras":             {"cocheras", "cochera", "Cocheras"},
+	"galpones":             {"galpones", "galpon", "Bodegas/Galpones"},
+	"campos":               {"campos", "campo", "Campos"},
+	"hoteles":              {"hoteles", "hotel", "Hoteles"},
+	"negocios-especiales":  {"negocios-especiales", "negocio-especial", "Negocios especiales"},
 }
 
 // locationAliases son los nombres de portero que el sitio escribe distinto.
@@ -89,7 +94,7 @@ func segments(q domain.SearchQuery) ([]string, error) {
 	}
 	typ, ok := propertyTypes[slug]
 	if !ok {
-		return nil, invalid("tipo %q (opciones: departamentos, casas, ph, terrenos, oficinas, locales, quintas)", q.PropertyType)
+		return nil, invalid("tipo %q (opciones: departamentos, casas, ph, terrenos, oficinas, locales, quintas, cocheras, galpones, campos, hoteles, negocios-especiales)", q.PropertyType)
 	}
 	segs := []string{typ.search, string(q.Operation)}
 	if loc := q.Location; loc != "" {

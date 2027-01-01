@@ -69,3 +69,21 @@ func TestContributionsRejectPrivateSource(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+// Un crawl completo usa el orden estable de la fuente; con un tope, el pedido.
+func TestCrawlStableSort(t *testing.T) {
+	for maxPages, want := range map[int]string{0: "orden-publicado-descendente", 1: "orden-precio-ascendente"} {
+		f := &funcFetcher{fn: func(u string, _ int) (*ports.FetchResponse, error) {
+			return ok(u, domain.SearchResultPage{Listings: listings("10000001"), Paging: domain.Paging{Total: 1, TotalPages: 1}})
+		}}
+		d := deps(f, &sleeper{})
+		p := ports.SourcePolicy{PageSize: 20, StableSort: domain.SortNewest}
+		d.Sources = sourcetest.Catalog{policySource{newFakeSource(jsonParser{}, detailParser{}), p}}
+		if _, err := usecase.NewCrawl(d, &exporter.Memory{}, nil).Execute(context.Background(), usecase.CrawlInput{Query: palermo, MaxPages: maxPages}); err != nil {
+			t.Fatal(err)
+		}
+		if len(f.calls) != 1 || !strings.Contains(f.calls[0], want) {
+			t.Errorf("tope %d: %v, quería %s", maxPages, f.calls, want)
+		}
+	}
+}

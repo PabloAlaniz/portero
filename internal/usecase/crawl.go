@@ -211,7 +211,12 @@ func (r *crawlRun) limitReached() bool {
 func (r *crawlRun) step(ctx context.Context) error {
 	node := &r.state.Frontier[0]
 	r.last = CrawlStep{}
-	u, err := r.src.SearchURL(node.Query, node.NextPage)
+	q := node.Query
+	// Con un tope importa cuáles vienen primero; sin tope, que vengan todos.
+	if s := r.src.Policy().StableSort; s != "" && r.in.MaxPages <= 0 && r.in.MaxListings <= 0 {
+		q.Sort = s
+	}
+	u, err := r.src.SearchURL(q, node.NextPage)
 	if err != nil {
 		return err
 	}

@@ -65,6 +65,7 @@ func TestSearchURL(t *testing.T) {
 		{domain.SearchQuery{Operation: domain.OperationRent, PropertyType: "departamentos", Location: "recoleta"}, 2, "/departamentos/alquiler/recoleta?pagina-2"},
 		{domain.SearchQuery{Operation: domain.OperationRent, Location: "recoleta"}, 1, "/inmuebles/alquiler/recoleta"},
 		{domain.SearchQuery{Operation: domain.OperationSale, PropertyType: "terrenos", Location: "tigre"}, 1, "/terrenos/venta/partido-de-tigre"},
+		{domain.SearchQuery{Operation: domain.OperationRent, PropertyType: "cocheras"}, 1, "/cocheras/alquiler"},
 		{domain.SearchQuery{Operation: domain.OperationRent, PropertyType: "oficinas", Location: "caba"}, 1, "/oficinas/alquiler/capital-federal"},
 		{
 			domain.SearchQuery{Operation: domain.OperationRent, PropertyType: "depto", Location: "palermo", Rooms: exact(1), Price: usd(1, 400), Sort: domain.SortPriceAsc},
@@ -97,7 +98,7 @@ func TestSearchURL(t *testing.T) {
 	}
 	age := 5
 	for _, q := range []domain.SearchQuery{
-		{Operation: domain.OperationRent, PropertyType: "cocheras"},
+		{Operation: domain.OperationRent, PropertyType: "castillos"},
 		{Operation: domain.OperationRent, Rooms: &domain.RoomsRange{Min: 2, Max: 3}},
 		{Operation: domain.OperationRent, Rooms: &domain.RoomsRange{Min: 3}}, // el sitio lo descarta
 		{Operation: domain.OperationRent, Price: &domain.PriceRange{Min: 1, Max: 900_000, Currency: domain.CurrencyARS}},
@@ -216,7 +217,7 @@ func TestPolicy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p := src.Policy(); p.Fetcher != "browser" || !p.Private || p.SplitCurrency != domain.CurrencyUSD || p.MinWatchInterval == 0 {
+	if p := src.Policy(); p.Fetcher != "browser" || !p.Private || p.SplitCurrency != domain.CurrencyUSD || p.StableSort != domain.SortNewest || p.MinWatchInterval == 0 {
 		t.Errorf("%+v", p)
 	}
 	if p := newSource(t).Policy(); p.Fetcher != "" {

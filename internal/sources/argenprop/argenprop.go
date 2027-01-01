@@ -68,12 +68,14 @@ func (s *Source) Info() ports.SourceInfo {
 
 // Policy implementa ports.Source. El filtro de precio en dólares también
 // trae los avisos en pesos, convertidos, y «hasta» incluye los que no dicen
-// el precio: partir por precio cubre la búsqueda entera.
+// el precio: partir por precio cubre la búsqueda entera. Ordenado por precio,
+// los avisos que empatan cambian de página entre un pedido y otro.
 func (s *Source) Policy() ports.SourcePolicy {
 	p := ports.SourcePolicy{
 		PageSize: PageSize, MaxPagesPerSearch: MaxPagesPerSearch,
 		PriceSplit: true, SplitCurrency: domain.CurrencyUSD, NotFoundIsEmpty: true,
-		Private: true,
+		StableSort: domain.SortNewest,
+		Private:    true,
 	}
 	if s.real {
 		// Un sitio de prueba no verifica nada.
