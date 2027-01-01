@@ -24,6 +24,16 @@ type docResponse struct {
 	url    string
 }
 
+// snapshot es el documento en un instante: el HTML, si terminó de llegar
+// (readyState) y cuándo empezó (timeOrigin, distinto en cada documento).
+type snapshot struct {
+	HTML   string  `json:"html"`
+	State  string  `json:"state"`
+	Origin float64 `json:"origin"`
+}
+
+const snapshotJS = `({html: document.documentElement.outerHTML, state: document.readyState, origin: performance.timeOrigin})`
+
 func (f *Fetcher) fetchIn(ctx context.Context, t *tab, r ports.FetchRequest) (*ports.FetchResponse, error) {
 	start := time.Now()
 	tctx, cancel := context.WithTimeout(t.ctx, f.o.Timeout)
@@ -76,6 +86,10 @@ func (f *Fetcher) fetchIn(ctx context.Context, t *tab, r ports.FetchRequest) (*p
 		return nil, fmt.Errorf("navegando a %s: %w", r.URL, err)
 	}
 	var html, final string
+	// El challenge se resuelve cargando otro documento: para no leer el viejo
+	// con el status del nuevo, se recuerda cuál lo mostró.
+	var blockedDoc *docResponse
+	var blockedOrigin float64
 	status := 0
 	var hdr http.Header
 	deadline := time.Now().Add(f.o.ChallengeWait)
@@ -83,10 +97,13 @@ func (f *Fetcher) fetchIn(ctx context.Context, t *tab, r ports.FetchRequest) (*p
 		if final, err = chromedp.Run(tctx, chromedp.Location()); err != nil {
 			return nil, f.wrap(ctx, r.URL, "leyendo URL", err)
 		}
-		if html, err = chromedp.Run(tctx, chromedp.Evaluate[string]("document.documentElement.outerHTML")); err != nil {
+		snap, err := chromedp.Run(tctx, chromedp.Evaluate[snapshot](snapshotJS))
+		if err != nil {
 			return nil, f.wrap(ctx, r.URL, "leyendo HTML", err)
 		}
+		html = snap.HTML
 		mu.Lock()
+		cur := doc
 		if doc != nil {
 			status, hdr = doc.status, doc.header
 		}
@@ -96,11 +113,23 @@ func (f *Fetcher) fetchIn(ctx context.Context, t *tab, r ports.FetchRequest) (*p
 		}
 		cerr := challenge.Classify(r.URL, status, hdr, []byte(html))
 		if cerr == nil {
-			break
+			stale := blockedOrigin != 0 && cur != blockedDoc && snap.Origin == blockedOrigin
+			if !stale && snap.State != "loading" {
+				break
+			}
+			// Falta que termine de llegar la página que siguió al challenge;
+			// lo acota el Timeout del pedido.
+			select {
+			case <-tctx.Done():
+				return nil, f.wrap(ctx, r.URL, "esperando la página", tctx.Err())
+			case <-time.After(f.o.PollInterval):
+			}
+			continue
 		}
 		if !ports.IsChallenge(cerr) {
 			return nil, cerr // 404, 429 sin challenge, 5xx: lo decide el retry
 		}
+		blockedDoc, blockedOrigin = cur, snap.Origin
 		if time.Now().After(deadline) {
 			var ce *ports.ChallengeError
 			errors.As(cerr, &ce)

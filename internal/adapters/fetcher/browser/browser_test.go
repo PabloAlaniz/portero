@@ -60,7 +60,11 @@ func site(t *testing.T) *httptest.Server {
 	// imita a AWS WAF: un 202 cuyo JS deja una cookie y recarga la página
 	mux.HandleFunc("/waf.html", func(w http.ResponseWriter, r *http.Request) {
 		if _, err := r.Cookie("waf-test"); err == nil {
-			w.Write([]byte(`<html><body>avisos</body></html>`))
+			// la página buena llega de a partes: no se la puede leer a medias
+			w.Write([]byte("<html><body>" + strings.Repeat("<p>relleno</p>", 500)))
+			w.(http.Flusher).Flush()
+			time.Sleep(1200 * time.Millisecond)
+			w.Write([]byte(`<div>avisos</div></body></html>`))
 			return
 		}
 		w.Header().Set("X-Amzn-Waf-Action", "challenge")
