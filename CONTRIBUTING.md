@@ -163,9 +163,8 @@ Usalos poco: un puñado de requests y no en loop.
 
 Vale para todas las fuentes y no se negocia en un PR:
 
-- Solo páginas HTML públicas. No se consultan APIs internas, endpoints
-  privados ni nada que requiera login; `portero fetch` rechaza las rutas
-  `-api/`.
+- Solo páginas y endpoints públicos: los que el sitio le sirve al navegador
+  de cualquier visitante. Nada que requiera login, cuenta o token.
 - Cada fuente declara un tope de páginas por búsqueda (en Zonaprop, 5; lo
   que no entra se parte por precio).
 - Ritmo bajo por defecto (4–9 s entre requests) y corte ante challenges
