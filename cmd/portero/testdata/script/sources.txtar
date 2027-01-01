@@ -4,6 +4,8 @@ stdout '^zonaprop \* +Zonaprop '
 stdout 'hasta 5'
 stdout '^mercadolibre +MercadoLibre '
 stdout 'hasta 10'
+stdout '^mirandabosch +Miranda Bosch '
+stdout 'hasta 30'
 stdout 'búsqueda, ficha, --url, sitemap'
 stdout 'la fuente por defecto'
 

@@ -8,6 +8,12 @@ release en GitHub las arma goreleaser a partir de ellos.
 
 ## [Sin publicar]
 
+### Agregado
+
+- **Miranda Bosch como fuente** (`--source mirandabosch`): búsqueda, ficha y
+  `--url`. Los avisos salen de la API pública del sitio. Ver
+  [docs/fuentes.md](docs/fuentes.md#miranda-bosch).
+
 ### Cambiado
 
 - Política con las fuentes: además de páginas HTML, una fuente puede leer la
