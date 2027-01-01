@@ -59,7 +59,8 @@ type captureFetcher struct {
 }
 
 // CaptureFetcher envuelve f para registrar las páginas en rec. kind dice si
-// una URL es una ficha (domain.EvidenceDetail) o un listado; nil = listado.
+// una URL es una ficha (domain.EvidenceDetail) o un listado, o "" si no se
+// registra; nil = listado.
 func CaptureFetcher(f ports.Fetcher, rec *Recorder, kind func(rawURL string) string) ports.Fetcher {
 	if kind == nil {
 		kind = func(string) string { return domain.EvidenceListingPage }
@@ -73,9 +74,13 @@ func (c *captureFetcher) Fetch(ctx context.Context, req ports.FetchRequest) (*po
 	if err != nil || resp == nil || resp.StatusCode != http.StatusOK || len(resp.Body) == 0 {
 		return resp, err
 	}
+	kind := c.kind(req.URL)
+	if kind == "" {
+		return resp, nil
+	}
 	// La URL pedida es la que queda en SearchURL de los avisos.
 	c.rec.add(domain.Evidence{
-		URL: req.URL, Kind: c.kind(req.URL), SHA256: domain.HashBody(resp.Body),
+		URL: req.URL, Kind: kind, SHA256: domain.HashBody(resp.Body),
 		FetchedAt: c.now().UTC(), Body: resp.Body,
 	})
 	return resp, err

@@ -119,10 +119,8 @@ func (f *Fetcher) fetchIn(ctx context.Context, t *tab, r ports.FetchRequest) (*p
 			}
 			// Falta que termine de llegar la página que siguió al challenge;
 			// lo acota el Timeout del pedido.
-			select {
-			case <-tctx.Done():
-				return nil, f.wrap(ctx, r.URL, "esperando la página", tctx.Err())
-			case <-time.After(f.o.PollInterval):
+			if err := f.poll(tctx); err != nil {
+				return nil, f.wrap(ctx, r.URL, "esperando la página", err)
 			}
 			continue
 		}
@@ -136,29 +134,44 @@ func (f *Fetcher) fetchIn(ctx context.Context, t *tab, r ports.FetchRequest) (*p
 			ce.Reason += " (no se resolvió en " + f.o.ChallengeWait.String() + ")"
 			return nil, ce
 		}
-		select {
-		case <-tctx.Done():
-			return nil, f.wrap(ctx, r.URL, "esperando challenge", tctx.Err())
-		case <-time.After(f.o.PollInterval):
+		if err := f.poll(tctx); err != nil {
+			return nil, f.wrap(ctx, r.URL, "esperando challenge", err)
 		}
 	}
-	// __PRELOADED_STATE__ es la convención de Redux para el estado que el
-	// servidor embebe en el HTML. Al hidratar, una SPA suele quitar ese
-	// <script> del DOM; lo reinyectamos (capturado por stateHook) para que
-	// los parsers de cualquier fuente que lo use lean lo mismo que con los
-	// fetchers HTTP. En una página sin ese estado no hace nada.
-	if !stateAssignRe.MatchString(html) {
-		state, err := chromedp.Run(tctx, chromedp.Evaluate[string](
-			`(() => { try { return window.__PORTERO_STATE__ || (window.__PRELOADED_STATE__ ? JSON.stringify(window.__PRELOADED_STATE__) : "") } catch (e) { return "" } })()`,
-		))
-		if err == nil && len(state) > 2 {
-			html += "\n<script id=\"preloadedData\">window.__PRELOADED_STATE__ = " + state + ";</script>"
-		}
-	}
+	html = withPreloadedState(tctx, html)
 	return &ports.FetchResponse{
 		RequestedURL: r.URL, FinalURL: final, StatusCode: status,
 		Header: hdr, Body: []byte(html), Elapsed: time.Since(start),
 	}, nil
+}
+
+// withPreloadedState devuelve el HTML con el estado que traía la página.
+// __PRELOADED_STATE__ es la convención de Redux para el estado que el
+// servidor embebe en el HTML. Al hidratar, una SPA suele quitar ese <script>
+// del DOM; lo reinyectamos (capturado por stateHook) para que los parsers de
+// cualquier fuente que lo use lean lo mismo que con los fetchers HTTP. En una
+// página sin ese estado no hace nada.
+func withPreloadedState(ctx context.Context, html string) string {
+	if stateAssignRe.MatchString(html) {
+		return html
+	}
+	state, err := chromedp.Run(ctx, chromedp.Evaluate[string](
+		`(() => { try { return window.__PORTERO_STATE__ || (window.__PRELOADED_STATE__ ? JSON.stringify(window.__PRELOADED_STATE__) : "") } catch (e) { return "" } })()`,
+	))
+	if err != nil || len(state) <= 2 {
+		return html
+	}
+	return html + "\n<script id=\"preloadedData\">window.__PRELOADED_STATE__ = " + state + ";</script>"
+}
+
+// poll espera hasta la próxima lectura del documento.
+func (f *Fetcher) poll(ctx context.Context) error {
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(f.o.PollInterval):
+		return nil
+	}
 }
 
 func (f *Fetcher) wrap(ctx context.Context, u, what string, err error) error {

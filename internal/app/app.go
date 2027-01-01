@@ -78,7 +78,7 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	f, err := NewFetcher(cfg.Fetcher)
+	f, err := newSourceFetcher(cfg.Fetcher, catalog)
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +88,12 @@ func New(cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 	}
 	if share != nil {
 		// Las páginas bajadas van como evidencia del aporte.
-		f = contribute.CaptureFetcher(f, share.recorder, func(u string) string { return usecase.EvidenceKind(catalog, u) })
+		f = contribute.CaptureFetcher(f, share.recorder, func(u string) string {
+			if src, ok := catalog.ByURL(u); ok && src.Policy().Private {
+				return "" // no se guarda como evidencia
+			}
+			return usecase.EvidenceKind(catalog, u)
+		})
 		logger.Info("esta corrida aporta a la web compartida", "servidor", share.creds.Server)
 	}
 	if o.onFetch != nil {

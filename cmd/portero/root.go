@@ -164,7 +164,7 @@ func newRootCmd() *cobra.Command {
 	}
 	pf := root.PersistentFlags()
 	c := &g.cfg
-	pf.StringVar(&c.Fetcher.Name, "fetcher", c.Fetcher.Name, "método de descarga: "+strings.Join(app.FetcherNames(), " | "))
+	pf.StringVar(&c.Fetcher.Name, "fetcher", c.Fetcher.Name, "método de descarga: "+strings.Join(app.FetcherNames(), " | ")+" (vacío = el que necesita cada fuente)")
 	pf.StringVar(&c.Fetcher.Proxy, "proxy", c.Fetcher.Proxy, "proxy único: http://, https://, socks5:// (usuario:clave@ opcional)")
 	pf.StringSliceVar(&c.Fetcher.Proxies, "proxies", c.Fetcher.Proxies, "lista de proxies para rotar (separados por coma)")
 	pf.StringVar(&c.Fetcher.ProxyFile, "proxy-file", c.Fetcher.ProxyFile, "archivo con un proxy por línea para rotar")

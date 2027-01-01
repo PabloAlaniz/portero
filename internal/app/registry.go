@@ -113,7 +113,13 @@ func ProxyList(cfg config.FetcherConfig) ([]string, error) {
 	return out, nil
 }
 
+// DefaultFetcher es el método de descarga de las fuentes que no piden otro.
+const DefaultFetcher = "http"
+
 func lookupFetcher(name string) (registration, error) {
+	if name == "" {
+		name = DefaultFetcher
+	}
 	regMu.RLock()
 	r, ok := registry[name]
 	regMu.RUnlock()

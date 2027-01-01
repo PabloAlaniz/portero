@@ -145,10 +145,24 @@ func (a *App) Share(out ports.ListingExporter, src domain.SourceID) ports.Listin
 	if a.share == nil {
 		return out
 	}
+	if a.private(src) {
+		a.Logger.Info("los avisos de esta fuente no se aportan: quedan solo en la salida local", "fuente", src)
+		return out
+	}
 	ex := contribute.NewExporter(contribute.Options{
 		Source:   src,
+		Excluded: a.private,
 		Uploader: a.share.uploader, Recorder: a.share.recorder,
 		Command: a.command, ClientVersion: a.version, Logger: a.Logger,
 	})
 	return contribute.NewTee(out, ex, a.Logger)
+}
+
+// private indica si la fuente id no se aporta (ports.SourcePolicy.Private).
+func (a *App) private(id domain.SourceID) bool {
+	if a.Deps.Sources == nil {
+		return false
+	}
+	src, err := a.Deps.Sources.Get(id)
+	return err == nil && src.Policy().Private
 }

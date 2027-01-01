@@ -343,6 +343,9 @@ func (c *Contributions) readMeta(m *domain.ContributionMeta, in *contributionInp
 	if err != nil {
 		return invalid("%v", err)
 	}
+	if src.Policy().Private {
+		return invalid("los avisos de %s no se aportan", src.Info().Name)
+	}
 	in.src, in.meta = src, *m
 	in.meta.Source = src.Info().ID
 	return nil
