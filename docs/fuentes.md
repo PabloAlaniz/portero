@@ -10,6 +10,7 @@ funcionan igual con cualquiera.
 |---|---|---|---|
 | `zonaprop` | Zonaprop | soportada | búsqueda, ficha, `--url`, sitemap |
 | `mercadolibre` | MercadoLibre | soportada | búsqueda, ficha, `--url` |
+| `mirandabosch` | Miranda Bosch | soportada | búsqueda, ficha, `--url` |
 | … | ¿la tuya? | | |
 
 `portero fuentes` muestra las registradas en tu versión.
@@ -38,6 +39,43 @@ funcionan igual con cualquiera.
   [`mercadolibre-scraper/go`](https://github.com/PabloAlaniz/MercadoLibre-Scraper/tree/main/go),
   que lee cada página por capas (JSON embebido, JSON-LD, HTML). Un cambio del
   sitio se arregla ahí y acá se actualiza la versión.
+
+### Miranda Bosch
+
+Una inmobiliaria de Buenos Aires: unos cientos de avisos, casi todos en
+Capital Federal y GBA Norte.
+
+- **De dónde salen los avisos**: de la API pública del sitio
+  (`sitemiddle.mirandabosch.com`), la misma que usa su web. Las búsquedas son
+  `/properties/search` y un aviso, `/properties/<id>`. La ficha de la web
+  (`www.mirandabosch.com/…_MB<id>`) trae los mismos datos embebidos y también
+  se lee: es la URL que se guarda de cada aviso.
+- **Ubicaciones**: los barrios de Capital Federal (`palermo`, `recoleta`,
+  `belgrano`…), sus zonas (`palermo-chico`, `las-canitas`, `barrio-norte`…),
+  `capital-federal`, `gba-norte`, `gba-oeste`, `gba-sur` y algunos lugares de
+  GBA Norte. `palermo` es la zona entera, con Palermo Chico, Hollywood y Soho.
+  Cualquier otra ubicación del sitio se busca por su id: `ubicacion-<id>`.
+- **Filtros**: tipo (departamentos, casas, ph, terrenos, quintas, cocheras,
+  oficinas, locales), operación, ambientes y dormitorios (un valor o un rango
+  hasta 8; no hay «N o más») y precio. Oficinas y locales salen de la búsqueda
+  comercial del sitio, que está aparte: una búsqueda sin tipo trae solo lo
+  residencial.
+- **Precios**: el sitio publica y filtra todo en dólares, también los
+  alquileres. Un rango en pesos se rechaza.
+- **Orden**: por precio o por fecha de publicación.
+- **`--url`**: una búsqueda de la web (`/residencial/venta-palermo-de-2-ambientes`,
+  `/comercial/oficinas-alquiler`) o de la API. De la web se leen tipo,
+  operación, ubicaciones, ambientes, dormitorios, precio y orden; los demás
+  filtros (baños, cocheras, superficie), pegando la URL de la API.
+- **Ids**: el número del sitio (`mirandabosch/2874461`).
+- **Sin datos de contacto**: como en todas las fuentes, no se leen datos de
+  contacto; el anunciante es siempre «Miranda Bosch» y la dirección, la
+  redondeada que muestra la web. Los fixtures se guardan sin esos datos:
+  después de `portero fetch`, pasales
+  `python3 scripts/scrub-fixtures-mirandabosch.py testdata/mirandabosch/<archivo>.gz`
+  (un test lo controla).
+- **Fixtures**: `portero fetch` completa las rutas con la URL de la web; para
+  guardar una respuesta de la API, pasale la URL entera.
 
 ## Ids y nombres
 
