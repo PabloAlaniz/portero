@@ -232,8 +232,8 @@ La herramienta está hecha para no molestar a las fuentes:
   hondo. `--max-pages-per-search` baja ese tope, nunca lo sube.
 - `watch` respeta los mismos delays, el tope de páginas y el intervalo mínimo
   de cada fuente (en Zonaprop, 10 minutos).
-- No se consultan APIs internas, endpoints privados ni nada que pida login:
-  todo sale de las páginas HTML públicas.
+- Solo se leen páginas y endpoints públicos, los que el sitio le sirve al
+  navegador de cualquier visitante. Nada que pida login, cuenta o token.
 - No se extraen teléfonos, WhatsApp ni emails de los anunciantes.
 
 Estas reglas valen para cualquier fuente; las que se sumen tienen que

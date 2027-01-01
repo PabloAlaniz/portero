@@ -445,9 +445,6 @@ func TestResolveSiteURL(t *testing.T) {
 	if _, err := resolveSiteURL(cat, "https://otro.test/x.html"); err == nil {
 		t.Error("una URL de otro sitio tiene que fallar")
 	}
-	if _, err := resolveSiteURL(cat, "/avisos-api/x"); err == nil {
-		t.Error("las APIs internas no se consultan")
-	}
 }
 
 // testCatalog son las fuentes registradas con la config por defecto.

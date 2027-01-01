@@ -1,7 +1,7 @@
 # Fuentes
 
 portero lee avisos de **fuentes**: portales inmobiliarios, sitios de
-inmobiliarias, cualquier lugar que publique avisos en páginas HTML públicas.
+inmobiliarias, cualquier lugar que publique avisos en páginas públicas.
 Cada fuente es un paquete independiente que implementa el mismo contrato
 (`ports.Source`). Los casos de uso, la base, la web, las alertas y los aportes
 funcionan igual con cualquiera.
@@ -58,8 +58,9 @@ discute aparte.
 Abrí un issue con la plantilla **Proponer una fuente**. Antes de escribir
 código hay que confirmar que la fuente cumple la política:
 
-- **Solo páginas HTML públicas**, las mismas que ve cualquier visitante. No se
-  usan APIs internas, endpoints privados, login ni cuentas.
+- **Solo páginas y endpoints públicos**: lo que el sitio le sirve al
+  navegador de cualquier visitante, sea HTML o la API de la que su web saca
+  los avisos. No se usa nada que pida login, cuenta o token.
 - **Tope de páginas por búsqueda**: cada fuente declara en su código cuántas
   páginas de una misma búsqueda se piden como máximo; lo que no entra se
   parte por precio.

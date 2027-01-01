@@ -6,6 +6,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 (`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`); las notas de cada
 release en GitHub las arma goreleaser a partir de ellos.
 
+## [Sin publicar]
+
+### Cambiado
+
+- Política con las fuentes: además de páginas HTML, una fuente puede leer la
+  API pública de la que la web del sitio saca sus avisos. Sigue afuera todo lo
+  que pida login, cuenta o token, y no se extraen datos de contacto.
+  `portero fetch` ya no rechaza las rutas `-api/`.
+
 ## [0.7.0] - 2026-12-30
 
 ### Agregado

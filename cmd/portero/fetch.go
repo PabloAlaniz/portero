@@ -71,8 +71,8 @@ func newFetchCmd(g *globalFlags) *cobra.Command {
 }
 
 // resolveSiteURL completa una ruta ("/departamentos-....html") con la URL
-// base de la fuente elegida y acepta solo páginas HTML públicas de una fuente
-// registrada: nada de otros hosts ni de APIs internas (política del proyecto).
+// base de la fuente elegida y acepta solo páginas de una fuente registrada
+// (su web o su API pública): nada de otros hosts.
 func resolveSiteURL(cat ports.SourceCatalog, raw string) (string, error) {
 	src, ok := cat.ByURL(raw)
 	if !ok {
@@ -84,9 +84,6 @@ func resolveSiteURL(cat ports.SourceCatalog, raw string) (string, error) {
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" {
 		return "", fmt.Errorf("URL inválida: %q", raw)
-	}
-	if strings.Contains(u.Path, "-api/") {
-		return "", errors.New("las APIs internas de las fuentes no se consultan; usá la página HTML")
 	}
 	return raw, nil
 }

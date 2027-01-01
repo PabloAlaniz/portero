@@ -33,13 +33,13 @@ body:
     id: how
     attributes:
       label: Cómo se leen los avisos
-      description: ¿Las búsquedas y las fichas están en páginas HTML públicas? ¿Los datos vienen embebidos (JSON en la página) o en el HTML? ¿Tiene sitemap de avisos?
+      description: ¿Las búsquedas y las fichas están en páginas públicas? ¿Los datos vienen en el HTML, embebidos (JSON en la página) o en una API pública que usa la web del sitio? ¿Tiene sitemap de avisos?
   - type: checkboxes
     id: policy
     attributes:
       label: Política
       options:
-        - label: Los avisos están en páginas HTML públicas; no hace falta login, cuenta ni APIs internas.
+        - label: Los avisos están en páginas o endpoints públicos, los que usa la web del sitio; no hace falta login, cuenta ni token.
           required: true
         - label: No se van a extraer datos personales de contacto (teléfonos, WhatsApp, emails).
           required: true
