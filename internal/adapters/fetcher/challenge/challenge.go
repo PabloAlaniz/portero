@@ -1,4 +1,4 @@
-// Package challenge detecta respuestas de anti-bot (Cloudflare) y clasifica
+// Package challenge detecta respuestas de anti-bot (Cloudflare, AWS WAF) y clasifica
 // respuestas HTTP según el contrato de errores de ports.Fetcher. Lo comparten
 // todos los adaptadores de transporte.
 package challenge
@@ -25,9 +25,33 @@ var weak = [][]byte{
 	[]byte("challenges.cloudflare.com/turnstile"),
 }
 
+// Proveedores de anti-bot que se reconocen (ports.ChallengeError.Provider).
+const (
+	providerCloudflare = "cloudflare"
+	providerAWSWAF     = "aws-waf"
+)
+
+// wafActionHeader lo agrega AWS WAF cuando contesta él en lugar del sitio:
+// "challenge" (HTTP 202, verificación automática de JavaScript) o "captcha"
+// (HTTP 405).
+const wafActionHeader = "X-Amzn-Waf-Action"
+
 // Detect devuelve un motivo si la respuesta parece un challenge anti-bot.
 func Detect(status int, header http.Header, body []byte) (string, bool) {
-	if header != nil && header.Get("cf-mitigated") == "challenge" {
+	_, reason, ok := detect(status, header, body)
+	return reason, ok
+}
+
+func detect(status int, header http.Header, body []byte) (provider, reason string, ok bool) {
+	if action := header.Get(wafActionHeader); action != "" {
+		return providerAWSWAF, "header x-amzn-waf-action: " + action, true
+	}
+	reason, ok = detectCloudflare(status, header, body)
+	return providerCloudflare, reason, ok
+}
+
+func detectCloudflare(status int, header http.Header, body []byte) (string, bool) {
+	if header.Get("cf-mitigated") == "challenge" {
 		return "header cf-mitigated: challenge", true
 	}
 	head := body
@@ -55,8 +79,8 @@ func Detect(status int, header http.Header, body []byte) (string, bool) {
 // Classify devuelve nil para respuestas válidas, *ports.ChallengeError para
 // challenges y *ports.StatusError para otros códigos no exitosos.
 func Classify(rawURL string, status int, header http.Header, body []byte) error {
-	if reason, ok := Detect(status, header, body); ok {
-		return &ports.ChallengeError{URL: rawURL, StatusCode: status, Provider: "cloudflare", Reason: reason}
+	if provider, reason, ok := detect(status, header, body); ok {
+		return &ports.ChallengeError{URL: rawURL, StatusCode: status, Provider: provider, Reason: reason}
 	}
 	if status < 200 || status > 299 {
 		return &ports.StatusError{URL: rawURL, StatusCode: status}
