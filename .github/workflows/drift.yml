@@ -34,6 +34,9 @@ jobs:
       - run: make build
       - name: portero doctor
         id: doctor
+        env:
+          # El runner no deja usar el sandbox de Chrome (fuentes con fetcher browser).
+          PORTERO_BROWSER_NO_SANDBOX: "1"
         run: |
           set +e
           ./bin/portero doctor --source ${{ matrix.source }} --share=false --stats-out doctor.json | tee doctor.txt
