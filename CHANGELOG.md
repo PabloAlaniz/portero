@@ -6,7 +6,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 (`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`); las notas de cada
 release en GitHub las arma goreleaser a partir de ellos.
 
-## [Sin publicar]
+## [0.7.0] - 2027-01-01
 
 ### Agregado
 
@@ -18,6 +18,8 @@ release en GitHub las arma goreleaser a partir de ellos.
   aportan a la web compartida. Ver
   [docs/fuentes.md](docs/fuentes.md#argenprop).
 - Cada fuente puede pedir su método de descarga: sin `--fetcher` se usa ese.
+- Servidor: consulta el dólar oficial al BCRA una vez por día y lo guarda
+  (`--dolar-oficial=false` para no hacerlo).
 
 ### Cambiado
 
@@ -25,6 +27,9 @@ release en GitHub las arma goreleaser a partir de ellos.
   API pública de la que la web del sitio saca sus avisos. Sigue afuera todo lo
   que pida login, cuenta o token, y no se extraen datos de contacto.
   `portero fetch` ya no rechaza las rutas `-api/`.
+- Web: el rango de precio también trae los avisos publicados en la otra moneda,
+  convertidos al dólar oficial. «Hasta ARS 1.000.000» incluye los que piden
+  menos que eso en dólares. Vale también para las búsquedas guardadas y el CSV.
 
 ### Arreglado
 
@@ -32,22 +37,6 @@ release en GitHub las arma goreleaser a partir de ellos.
   Ahora es un bloqueo (código 3).
 - Fetcher `browser`: después de una verificación, la página siguiente se podía
   leer a medio cargar.
-
-## [0.7.0] - 2026-12-30
-
-### Agregado
-
-- Servidor: consulta el dólar oficial al BCRA una vez por día y lo guarda
-  (`--dolar-oficial=false` para no hacerlo).
-
-### Cambiado
-
-- Web: el rango de precio también trae los avisos publicados en la otra moneda,
-  convertidos al dólar oficial. «Hasta ARS 1.000.000» incluye los que piden
-  menos que eso en dólares. Vale también para las búsquedas guardadas y el CSV.
-
-### Arreglado
-
 - Web: ordenar por precio o por precio/m² mezclaba monedas y dejaba todos los
   avisos en dólares antes que los de pesos (o al revés). Ahora se comparan
   convertidos al dólar oficial, y la página dice con qué cotización.
