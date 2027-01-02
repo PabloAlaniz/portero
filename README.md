@@ -46,6 +46,7 @@ tiene un id corto (`zonaprop`) y el nombre del sitio.
 | `zonaprop` | Zonaprop | soportada |
 | `mercadolibre` | MercadoLibre | soportada (CABA; otras zonas con `--url`) |
 | `mirandabosch` | Miranda Bosch | soportada (inmobiliaria; todo en dólares) |
+| `argenprop` | Argenprop | soportada (necesita Chrome; no se aporta) |
 
 **¿Querés sumar otra?** Cada fuente es un paquete independiente y sumarla no
 toca el núcleo. Está todo explicado en [docs/fuentes.md](docs/fuentes.md);
@@ -245,8 +246,10 @@ cumplirlas (ver [docs/fuentes.md](docs/fuentes.md)).
 portero lee las mismas páginas públicas que ve cualquier persona con un
 navegador, a un ritmo bajo. Para eso
 sus pedidos se presentan como los de un navegador Chrome, y hay un modo que
-usa Chrome de verdad (`--fetcher browser`). No resuelve captchas ni usa
-cuentas. Aun así, cada sitio
+usa Chrome de verdad (`--fetcher browser`). Si un sitio verifica el navegador
+con un script que corre solo, como a cualquier visitante, ese modo lo deja
+correr. No resuelve captchas, no usa cuentas y no cambia de IP para saltar un
+bloqueo por su cuenta. Aun así, cada sitio
 tiene sus propios términos de uso: **sos responsable de cómo usás la
 herramienta y los datos que obtenés**. Está pensada para uso personal
 (seguir tu búsqueda, armar tu planilla), no para republicar avisos ni para
@@ -274,7 +277,7 @@ volver a intentar y no insistas contra un bloqueo.
 
 **portero** is an open-source real-estate scraper and price tracker for
 Argentina, written in Go. It reads public
-listing pages from property portals (today: Zonaprop, MercadoLibre and Miranda Bosch), stores them in
+listing pages from property portals (today: Zonaprop, MercadoLibre, Miranda Bosch and Argenprop), stores them in
 CSV/JSON/Parquet/SQLite/Postgres, keeps the price history of every listing,
 and alerts you via Telegram, Slack or webhook when something new shows up,
 gets delisted or drops in price.

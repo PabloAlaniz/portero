@@ -43,7 +43,7 @@ body:
           required: true
         - label: No se van a extraer datos personales de contacto (teléfonos, WhatsApp, emails).
           required: true
-        - label: El ritmo es el de siempre (pausas de varios segundos) y no se intenta esquivar las protecciones del sitio.
+        - label: El ritmo es el de siempre (pausas de varios segundos) y alcanza con un navegador común, sin captchas, cuentas ni cambios de IP para saltar bloqueos.
           required: true
   - type: checkboxes
     id: help

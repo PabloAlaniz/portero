@@ -1,8 +1,7 @@
 // Package argenprop es Argenprop como fuente de portero.
 //
-// El sitio verifica los pedidos con un script (AWS WAF) que un navegador
-// corre solo, así que la fuente se lee con el fetcher browser
-// (SourcePolicy.Fetcher). Las búsquedas son rutas con un segmento por filtro
+// El sitio necesita un navegador, así que la fuente se lee con el fetcher
+// browser (SourcePolicy.Fetcher). Las búsquedas son rutas con un segmento por filtro
 // (/departamentos/alquiler/recoleta/2-ambientes/dolares-500-800) y la página
 // va en la query (?pagina-2). Ver docs/fuentes.md.
 package argenprop
@@ -29,8 +28,7 @@ const (
 	// PageSize es la cantidad de avisos por página.
 	PageSize = 20
 	// MaxPagesPerSearch es el tope de páginas que se piden de una misma
-	// búsqueda (las que el robots.txt del sitio deja leer); lo que no entra
-	// se parte por precio.
+	// búsqueda; lo que no entra se parte por precio.
 	MaxPagesPerSearch = 3
 	// photoHost es el dominio de las fotos (el del sitio).
 	photoHost = "argenprop.com"
