@@ -15,6 +15,7 @@ import (
 // FetcherConfig configura el método de descarga.
 type FetcherConfig struct {
 	// Name selecciona el adaptador: http | tls-client | browser | plain.
+	// Vacío = el que necesita cada fuente (ports.SourcePolicy.Fetcher).
 	Name    string
 	Timeout time.Duration
 	Proxy   string
@@ -91,7 +92,6 @@ const DefaultContributeServer = "https://portero.ar"
 func Default() Config {
 	return Config{
 		Fetcher: FetcherConfig{
-			Name:                 "http",
 			Timeout:              30 * time.Second,
 			Profile:              "chrome",
 			Headless:             true,

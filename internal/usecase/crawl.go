@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 
 	"github.com/pabloalaniz/portero/internal/domain"
 	"github.com/pabloalaniz/portero/internal/ports"
@@ -210,7 +211,12 @@ func (r *crawlRun) limitReached() bool {
 func (r *crawlRun) step(ctx context.Context) error {
 	node := &r.state.Frontier[0]
 	r.last = CrawlStep{}
-	u, err := r.src.SearchURL(node.Query, node.NextPage)
+	q := node.Query
+	// Con un tope importa cuáles vienen primero; sin tope, que vengan todos.
+	if s := r.src.Policy().StableSort; s != "" && r.in.MaxPages <= 0 && r.in.MaxListings <= 0 {
+		q.Sort = s
+	}
+	u, err := r.src.SearchURL(q, node.NextPage)
 	if err != nil {
 		return err
 	}
@@ -252,6 +258,12 @@ func (r *crawlRun) step(ctx context.Context) error {
 // se puede seguir (devuelve nil).
 func (r *crawlRun) handleLoadError(ctx context.Context, u string, err error) error {
 	switch {
+	case r.emptyRange(err):
+		// La búsqueda que se partió tenía avisos; en este rango no hay.
+		r.challenges = 0
+		r.log.Debug("rango sin avisos", "url", u)
+		r.state.Frontier = r.state.Frontier[1:]
+		return r.save(ctx)
 	case ports.IsChallenge(err):
 		r.challenges++
 		if r.challenges >= r.in.MaxConsecutiveChallenges {
@@ -269,11 +281,19 @@ func (r *crawlRun) handleLoadError(ctx context.Context, u string, err error) err
 	}
 }
 
+// emptyRange indica si err es la forma en que la fuente dice que un rango de
+// precio (de una búsqueda partida) no tiene avisos.
+func (r *crawlRun) emptyRange(err error) bool {
+	var se *ports.StatusError
+	return r.src.Policy().NotFoundIsEmpty && r.state.Frontier[0].Depth > 0 && r.state.Frontier[0].NextPage == 1 &&
+		errors.As(err, &se) && se.StatusCode == http.StatusNotFound
+}
+
 // trySplit reemplaza el nodo por dos mitades de precio. Si no se puede partir,
 // marca la búsqueda como truncada y devuelve false.
 func (r *crawlRun) trySplit(node *domain.CrawlNode, paging domain.Paging) bool {
 	if r.in.SplitByPrice && node.Query.Splittable() && node.Depth < r.in.MaxSplitDepth {
-		if lo, hi, ok := node.Query.EffectivePriceRange().Split(); ok {
+		if lo, hi, ok := node.Query.EffectivePriceRange(r.src.Policy().SplitCurrency).Split(); ok {
 			r.log.Info("parto búsqueda por precio", "total", paging.Total, "paginas", node.TotalPages,
 				"rango_bajo", fmt.Sprintf("%d-%d", lo.Min, lo.Max), "rango_alto", fmt.Sprintf("%d-%d", hi.Min, hi.Max))
 			children := []domain.CrawlNode{

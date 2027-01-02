@@ -29,7 +29,7 @@ type FetchResponse struct {
 // net/http plano, fixtures en disco, etc.
 //
 // Contrato de errores:
-//   - *ChallengeError si el anti-bot (Cloudflare) bloqueó el pedido.
+//   - *ChallengeError si un anti-bot (Cloudflare, AWS WAF) bloqueó el pedido.
 //   - *StatusError para respuestas no-2xx que no son un challenge.
 //   - errores de red/contexto tal cual.
 type Fetcher interface {
@@ -42,7 +42,7 @@ type Fetcher interface {
 type ChallengeError struct {
 	URL        string
 	StatusCode int
-	Provider   string // "cloudflare", ...
+	Provider   string // "cloudflare", "aws-waf"…
 	Reason     string
 }
 

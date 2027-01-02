@@ -56,3 +56,19 @@ func TestNormalPageWithInjectedScriptIsNotChallenge(t *testing.T) {
 		t.Error("con 403 sí lo es")
 	}
 }
+
+// AWS WAF contesta su challenge con un 202, que sin mirar el header pasaría
+// por una página válida y vacía.
+func TestClassifyAWSWAF(t *testing.T) {
+	for action, status := range map[string]int{"challenge": http.StatusAccepted, "captcha": http.StatusMethodNotAllowed} {
+		h := http.Header{}
+		h.Set("x-amzn-waf-action", action)
+		var ce *ports.ChallengeError
+		if err := Classify("u", status, h, nil); !errors.As(err, &ce) || ce.Provider != "aws-waf" || ce.StatusCode != status {
+			t.Errorf("%s: %v", action, err)
+		}
+	}
+	if err := Classify("u", http.StatusAccepted, nil, nil); err != nil {
+		t.Errorf("un 202 sin el header no es un challenge: %v", err)
+	}
+}

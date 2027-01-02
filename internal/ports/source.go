@@ -80,6 +80,23 @@ type SourcePolicy struct {
 	// MinWatchInterval es el intervalo mínimo de `watch` contra el sitio
 	// real (0 = sin mínimo, p. ej. contra un sitio de prueba).
 	MinWatchInterval time.Duration
+	// Fetcher es el método de descarga que necesita el sitio ("browser");
+	// vacío = el de siempre. Lo que el usuario elige con --fetcher manda.
+	Fetcher string
+	// SplitCurrency es la moneda en la que se parte por precio; vacía = la
+	// habitual de la operación (domain.Operation.DefaultCurrency).
+	SplitCurrency domain.Currency
+	// StableSort es el orden con el que recorrer una búsqueda entera si el
+	// pedido puede repetir y saltear avisos entre páginas (p. ej. por precio,
+	// cuando el sitio no desempata); vacío = el pedido.
+	StableSort domain.SortOrder
+	// NotFoundIsEmpty indica que el sitio contesta 404 a una búsqueda sin
+	// resultados. Solo se usa para los rangos de precio en que se partió una
+	// búsqueda que sí los tenía.
+	NotFoundIsEmpty bool
+	// Private indica que lo que se lee de la fuente no se aporta a la web
+	// compartida: queda en la salida local.
+	Private bool
 }
 
 // SearchURLParser es una capacidad opcional: convertir una URL de búsqueda

@@ -88,10 +88,10 @@ func TestSearchQueryValidate(t *testing.T) {
 			t.Errorf("%+v: esperaba ErrInvalidQuery, got %v", q, err)
 		}
 	}
-	if r := ok.EffectivePriceRange(); r.Currency != CurrencyARS {
+	if r := ok.EffectivePriceRange(""); r.Currency != CurrencyARS {
 		t.Errorf("alquiler debería partir en pesos: %+v", r)
 	}
-	if r := (SearchQuery{Operation: OperationSale}).EffectivePriceRange(); r.Currency != CurrencyUSD {
+	if r := (SearchQuery{Operation: OperationSale}).EffectivePriceRange(""); r.Currency != CurrencyUSD {
 		t.Errorf("venta debería partir en dólares: %+v", r)
 	}
 	if (SearchQuery{Native: "x-venta"}).Splittable() {

@@ -92,9 +92,12 @@ Las hace cumplir `depguard` en `make lint` (ver `.golangci.yml`):
 - **Redirecciones**: ante un filtro inválido, una fuente puede dar 404 o
   redirigir a una búsqueda más amplia. El caso de uso compara la URL final con la pedida y
   descarta la sub-búsqueda (`ErrRedirected`) en vez de guardar datos de otra búsqueda.
-- **Cloudflare**: cualquier fetcher devuelve `*ports.ChallengeError`. Los
+- **Anti-bot (Cloudflare, AWS WAF)**: cualquier fetcher devuelve `*ports.ChallengeError`. Los
   reintentos esperan más ante un challenge (20 s base) y el crawl corta tras N
   páginas bloqueadas seguidas, dejando el checkpoint listo para reanudar.
+- **Método de descarga por fuente**: sin `--fetcher`, cada página se baja con
+  el que pide su fuente (`SourcePolicy.Fetcher`; `http` si no pide ninguno).
+  `app.sourceFetcher` elige por la URL y abre cada método recién al usarlo.
 - **Fetcher browser**: Chrome headless "new" con UA sin `HeadlessChrome`;
   instala un hook que captura `__PRELOADED_STATE__` antes de que la SPA lo
   borre al hidratar, así el parser principal funciona igual que con HTTP.

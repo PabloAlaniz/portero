@@ -202,12 +202,15 @@ func (q SearchQuery) Splittable() bool {
 }
 
 // EffectivePriceRange devuelve el rango a usar para partir: el informado o el
-// rango completo en la moneda por defecto de la operación.
-func (q SearchQuery) EffectivePriceRange() PriceRange {
+// rango completo en la moneda cur (vacía = la habitual de la operación).
+func (q SearchQuery) EffectivePriceRange(cur Currency) PriceRange {
 	if q.Price != nil {
 		return *q.Price
 	}
-	return PriceRange{Min: 1, Max: 999_999_999, Currency: q.Operation.DefaultCurrency()}
+	if cur == CurrencyUnknown {
+		cur = q.Operation.DefaultCurrency()
+	}
+	return PriceRange{Min: 1, Max: 999_999_999, Currency: cur}
 }
 
 // Slugify convierte un texto libre ("Villa Urquiza") en slug ("villa-urquiza").

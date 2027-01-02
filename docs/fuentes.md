@@ -11,6 +11,7 @@ funcionan igual con cualquiera.
 | `zonaprop` | Zonaprop | soportada | búsqueda, ficha, `--url`, sitemap |
 | `mercadolibre` | MercadoLibre | soportada | búsqueda, ficha, `--url` |
 | `mirandabosch` | Miranda Bosch | soportada | búsqueda, ficha, `--url` |
+| `argenprop` | Argenprop | soportada (necesita Chrome) | búsqueda, ficha, `--url` |
 | … | ¿la tuya? | | |
 
 `portero fuentes` muestra las registradas en tu versión.
@@ -77,6 +78,31 @@ Capital Federal y GBA Norte.
 - **Fixtures**: `portero fetch` completa las rutas con la URL de la web; para
   guardar una respuesta de la API, pasale la URL entera.
 
+### Argenprop
+
+- **Necesita Chrome o Chromium**: la fuente usa el fetcher `browser` sin que
+  haya que pedirlo. Si aparece un captcha, portero corta con código 3.
+- **No se aporta**: los avisos quedan en tu salida local. Antes de usarla,
+  revisá los términos de uso y el `robots.txt` del sitio.
+- **Páginas**: hasta 3 por búsqueda; lo que no entra se parte por precio en
+  dólares.
+- **Ubicaciones**: el slug del sitio. En CABA, los barrios (`recoleta`,
+  `palermo`…); en GBA casi siempre es `partido-de-<nombre>` (`tigre` y `pilar`
+  se traducen solos). Con un nombre que no conoce, el sitio redirige a una
+  búsqueda más amplia y portero la descarta.
+- **Filtros**: tipo (departamentos, casas, ph, terrenos, oficinas, locales,
+  quintas, cocheras, galpones, campos, hoteles, negocios-especiales),
+  operación, ambientes y dormitorios (de 1 a 4 exactos, o `5+`),
+  `--cocheras 1` y precio con `--currency USD`, que también trae los avisos en
+  pesos, convertidos por el sitio. Los demás, con `--url`.
+- **Búsquedas sin resultados**: el sitio contesta 404 y portero lo informa como
+  error `HTTP 404`.
+- **Precio**: un aviso con «Consultar precio» queda sin precio.
+- **Orden**: ordenado por precio, los avisos que empatan cambian de página y
+  algunos no aparecen. `crawl` recorre por fecha de publicación, salvo que le pongas un tope de páginas o de avisos.
+- **Páginas incompletas**: a veces el sitio sirve menos de 20 avisos en una
+  página, así que se leen algunos menos que el total que anuncia.
+
 ## Ids y nombres
 
 Cada fuente tiene un id corto y estable, el nombre del sitio en minúsculas (`zonaprop`), que es el que va en los
@@ -105,7 +131,9 @@ código hay que confirmar que la fuente cumple la política:
 - **Ritmo bajo**: el mismo de siempre (4–9 s entre pedidos por defecto) y
   corte ante bloqueos repetidos. Los pedidos se presentan como los de un
   navegador (el método por defecto imita a Chrome, y `--fetcher browser` usa
-  Chrome de verdad); no se resuelven captchas ni se usan cuentas.
+  Chrome de verdad). Vale dejar que Chrome corra la verificación automática que
+  pasa cualquier visitante; no se resuelven captchas, no se usan cuentas y una
+  fuente no puede depender de cambiar de IP para saltar un bloqueo.
 - **Sin datos personales de contacto** de los anunciantes (teléfonos,
   WhatsApp, emails).
 
@@ -170,7 +198,11 @@ Algunas reglas:
   nunca piden más), `PriceSplit` (si partir una
   búsqueda en dos rangos de precio la cubre entera: la fuente filtra por
   precio y convierte entre monedas; si no, las búsquedas largas se truncan)
-  y `MinWatchInterval`.
+  y `MinWatchInterval`. Si el sitio lo necesita, también `Fetcher` (el método
+  de descarga, p. ej. `browser`), `SplitCurrency` (la moneda en que se parte),
+  `StableSort` (el orden que no
+  saltea avisos al paginar), `NotFoundIsEmpty` (contesta 404 a una búsqueda sin resultados) y `Private`
+  (sus avisos no se aportan a la web compartida).
 - **Informá el total.** `ParseListingPage` tiene que llenar
   `Paging.TotalPages` (0 solo si no hay resultados): con eso se sabe si una
   vuelta fue completa y se pueden marcar bajas. Sin total, nunca se marcan.

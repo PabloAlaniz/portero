@@ -421,3 +421,30 @@ func TestAbandonedEmptyPartIsRemoved(t *testing.T) {
 		t.Errorf("quedaron archivos o subidas: %v, %d", m, len(srv.received))
 	}
 }
+
+// Los avisos de una fuente excluida no salen, aunque vayan primero.
+func TestExcludedSourceIsNotUploaded(t *testing.T) {
+	srv, _, fetch, ex := setup(t, func(o *Options) { o.Excluded = func(id domain.SourceID) bool { return id == "privada" } })
+	ls := page(t, fetch, "https://www.portal.test/a.html", "1", "2")
+	ls[0].Source = "privada"
+	if err := ex.Write(context.Background(), ls...); err != nil {
+		t.Fatal(err)
+	}
+	if err := ex.Close(); err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, lines := range srv.received {
+		for _, l := range lines {
+			if l.Listing != nil {
+				n++
+				if l.Listing.Source != "zonaprop" {
+					t.Errorf("se aportó %s", l.Listing.Ref())
+				}
+			}
+		}
+	}
+	if n != 1 {
+		t.Errorf("avisos aportados: %d", n)
+	}
+}

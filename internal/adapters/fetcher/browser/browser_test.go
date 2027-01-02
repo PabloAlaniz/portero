@@ -57,6 +57,20 @@ func site(t *testing.T) *httptest.Server {
 		w.Write([]byte(`<html><head><title>Just a moment...</title></head><body>
 		<script>setTimeout(() => location.replace("/ok.html"), 800)</script></body></html>`))
 	})
+	// imita a AWS WAF: un 202 cuyo JS deja una cookie y recarga la página
+	mux.HandleFunc("/waf.html", func(w http.ResponseWriter, r *http.Request) {
+		if _, err := r.Cookie("waf-test"); err == nil {
+			// la página buena llega de a partes: no se la puede leer a medias
+			w.Write([]byte("<html><body>" + strings.Repeat("<p>relleno</p>", 500)))
+			w.(http.Flusher).Flush()
+			time.Sleep(1200 * time.Millisecond)
+			w.Write([]byte(`<div>avisos</div></body></html>`))
+			return
+		}
+		w.Header().Set("X-Amzn-Waf-Action", "challenge")
+		w.WriteHeader(http.StatusAccepted)
+		w.Write([]byte(`<html><body><script>setTimeout(() => { document.cookie = "waf-test=1"; location.reload() }, 800)</script></body></html>`))
+	})
 	// imita a Zonaprop: el estado viene en un <script> que la app borra al hidratar
 	mux.HandleFunc("/spa.html", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`<html><body><script id="preloadedData">window.__PRELOADED_STATE__ = {"listStore":{"paging":{"total":7}}};</script>
@@ -114,6 +128,10 @@ func TestBrowserStatusAndChallenges(t *testing.T) {
 	r, err = f.Fetch(ctx, ports.FetchRequest{URL: srv.URL + "/solvable.html"})
 	if err != nil || r.StatusCode != http.StatusOK || !strings.Contains(string(r.Body), "hola") || !strings.HasSuffix(r.FinalURL, "/ok.html") {
 		t.Errorf("challenge resoluble: %v %+v", err, r)
+	}
+	r, err = f.Fetch(ctx, ports.FetchRequest{URL: srv.URL + "/waf.html"})
+	if err != nil || r.StatusCode != http.StatusOK || !strings.Contains(string(r.Body), "avisos") {
+		t.Errorf("challenge de AWS WAF: %v %+v", err, r)
 	}
 	r, err = f.Fetch(ctx, ports.FetchRequest{URL: srv.URL + "/spa.html"})
 	if err != nil || !strings.Contains(string(r.Body), `window.__PRELOADED_STATE__ = {"listStore":{"paging":{"total":7}}}`) {

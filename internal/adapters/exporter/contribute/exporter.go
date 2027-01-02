@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -27,6 +28,8 @@ type Options struct {
 	// avisos de esa fuente (el servidor verifica cada aporte con ella).
 	// Vacía: la del primer aviso escrito.
 	Source domain.SourceID
+	// Excluded (opcional) indica las fuentes que no se aportan.
+	Excluded func(domain.SourceID) bool
 	// Command y ClientVersion van en la meta del aporte.
 	Command       string
 	ClientVersion string
@@ -131,6 +134,12 @@ func (e *Exporter) openPart() error {
 func (e *Exporter) Write(ctx context.Context, ls ...domain.Listing) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	if e.o.Excluded != nil {
+		ls = slices.DeleteFunc(slices.Clone(ls), func(l domain.Listing) bool { return e.o.Excluded(l.Source) })
+		if len(ls) == 0 {
+			return nil
+		}
+	}
 	if !e.started {
 		// Sin StartRun (p. ej. `detail`), la fuente sale del primer aviso.
 		if e.o.Source == "" && len(ls) > 0 {

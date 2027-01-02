@@ -61,7 +61,8 @@ Cada fuente lee su sitio de siempre. Para apuntarla a otro (un sitio local
 de prueba), usá `PORTERO_SOURCE_<ID>_BASE_URL` (p. ej.
 `PORTERO_SOURCE_ZONAPROP_BASE_URL`) o `--base-url`, que aplica a la fuente elegida.
 
-El fetcher `browser` necesita Chrome o Chromium instalado.
+Sin `--fetcher`, cada fuente usa el método que necesita (`http`; `browser` en
+Argenprop). El fetcher `browser` necesita Chrome o Chromium instalado.
 
 ## Filtros: orden canónico de la URL (Zonaprop)
 
@@ -93,7 +94,7 @@ Se pueden volver a verificar con `PORTERO_LIVE_TEST=1` (ver
 |---|---|
 | `0` | ok |
 | `1` | error |
-| `3` | bloqueado por el anti-bot (challenge de Cloudflare) |
+| `3` | bloqueado por el anti-bot (challenge de Cloudflare o AWS WAF) |
 | `4` | cambió la estructura de la fuente (`doctor`) |
 | `130` | cancelado con Ctrl-C |
 

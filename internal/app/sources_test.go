@@ -107,7 +107,7 @@ func TestCatalog(t *testing.T) {
 	if cat.Default().Info().ID != app.DefaultSource {
 		t.Errorf("por defecto: %s", cat.Default().Info().ID)
 	}
-	if _, err := cat.Get("f2"); !errors.Is(err, app.ErrUnknownSource) || !strings.Contains(err.Error(), "opciones: f9, mercadolibre, mirandabosch, zonaprop") {
+	if _, err := cat.Get("f2"); !errors.Is(err, app.ErrUnknownSource) || !strings.Contains(err.Error(), "opciones: argenprop, f9, mercadolibre, mirandabosch, zonaprop") {
 		t.Errorf("fuente desconocida: %v", err)
 	}
 	if s, ok := cat.ByURL(cat.Default().Info().BaseURL + "/x.html"); !ok || s.Info().ID != "zonaprop" {

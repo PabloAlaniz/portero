@@ -54,7 +54,7 @@ func TestParseSortOrder(t *testing.T) {
 
 func TestQueryPriceHelpers(t *testing.T) {
 	q := SearchQuery{Operation: OperationSale}
-	if r := q.EffectivePriceRange(); r.Min != 1 || r.Currency != CurrencyUSD {
+	if r := q.EffectivePriceRange(""); r.Min != 1 || r.Currency != CurrencyUSD {
 		t.Errorf("rango por defecto: %+v", r)
 	}
 	if !q.Splittable() {
@@ -64,7 +64,7 @@ func TestQueryPriceHelpers(t *testing.T) {
 	if q.Price != nil {
 		t.Error("WithPrice no debe modificar el original")
 	}
-	if q2.Splittable() || q2.EffectivePriceRange().Max != 10 {
+	if q2.Splittable() || q2.EffectivePriceRange("").Max != 10 {
 		t.Errorf("rango de un valor: %+v", q2.Price)
 	}
 	if (SearchQuery{Native: "x"}).Splittable() {

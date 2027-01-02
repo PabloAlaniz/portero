@@ -18,7 +18,8 @@ portero contribute logout                  # borra la clave y deja de aportar
 Aportar es el valor por defecto en `search`, `crawl`, `detail` y `watch`, y
 se puede apagar: `--share=false` (o `PORTERO_SHARE=0`) para una corrida,
 `portero contribute off` para todas. La primera corrida que aporta lo avisa
-por pantalla. Un `--share` explícito aporta esa corrida aunque esté apagado.
+por pantalla. Las fuentes marcadas como privadas (hoy, `argenprop`) no se
+aportan nunca. Un `--share` explícito aporta esa corrida aunque esté apagado.
 En `portero app`, la casilla «Aportar esta búsqueda» viene marcada:
 desmarcala para que la búsqueda quede solo en tu computadora.
 

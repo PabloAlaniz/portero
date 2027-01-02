@@ -17,7 +17,7 @@ nueva, ver [fuentes.md](fuentes.md).
 | `portero doctor` sale con código **4** | CI: el workflow `drift.yml` abre un issue los lunes | Cambió la estructura: faltan campos o bajó el porcentaje de avisos con precio, ubicación o fotos. |
 | Warning `el parser principal no pudo leer la página; usé uno de respaldo` | Log de cualquier corrida; `paginas_con_fallback` en `--stats-out` | El parser principal (`preloaded`) ya no encuentra `__PRELOADED_STATE__`, y el de respaldo (`dom`) lee las tarjetas con menos datos. |
 | `el parser no encontró datos en la página` | Error de `search`/`crawl` | Ningún parser reconoce la página. Puede ser un cambio grande o un challenge que no se detectó como tal. |
-| Código **3** | Cualquier comando | **No** es un cambio de HTML: es Cloudflare. Ver [Ritmo y límites](../README.md#ritmo-y-límites-por-defecto) y probá `--fetcher browser`. |
+| Código **3** | Cualquier comando | **No** es un cambio de HTML: es el anti-bot (Cloudflare o AWS WAF). Ver [Ritmo y límites](../README.md#ritmo-y-límites-por-defecto) y probá `--fetcher browser`. |
 | Campos vacíos en la salida (sin precio, sin barrio) con código 0 | JSONL/CSV/SQLite | Cambió el nombre de un campo dentro del JSON y el parser lo ignora en silencio. `doctor` debería marcarlo si afecta a precio, ubicación o fotos. |
 
 ## 2. Diagnóstico
